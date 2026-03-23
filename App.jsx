@@ -1,1599 +1,1896 @@
 import { useState } from "react";
 
-// ─── BRAND ────────────────────────────────────────────────────────────────────
-const HM = {
-  green:"#009D57", greenDark:"#007A43", greenDeep:"#005C32",
-  greenLight:"#E6F5EE", white:"#FFFFFF",
-  gray900:"#1C1C1C", gray800:"#2E2E2E", gray700:"#484848",
-  gray500:"#767676", gray300:"#C8C8C8", gray100:"#F0F0F0", gray50:"#F8FAF8",
-  red:"#C0392B", redLight:"#FFF0EE", amber:"#D97706", amberLight:"#FFF8EE",
-  blue:"#1565C0", blueLight:"#EEF4FF", bg:"#F4F6F4",
+/* ══════════════════════════════════════════════════════════════
+   ARGEX OPS — v6 FINAL  |  Argex Kleigebouw Burcht
+   Preventie & Operationeel Platform  |  argex-platform.be
+   ══════════════════════════════════════════════════════════════ */
+
+// ─── FONTS ──────────────────────────────────────────────────
+const GS = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body,#root{height:100%;}
+    ::-webkit-scrollbar{width:5px;height:5px;}
+    ::-webkit-scrollbar-track{background:#08090f;}
+    ::-webkit-scrollbar-thumb{background:#1e2235;border-radius:3px;}
+    ::-webkit-scrollbar-thumb:hover{background:#2d3250;}
+    button{cursor:pointer;font-family:inherit;}
+    input,textarea,select{font-family:inherit;}
+  `}</style>
+);
+
+// ─── TOKENS ─────────────────────────────────────────────────
+const C = {
+  bg:     '#08090f',
+  panel:  '#0d0f1a',
+  card:   '#12141f',
+  cardH:  '#171926',
+  bdr:    '#1c1f30',
+  bdrL:   '#242840',
+  acc:    '#f59e0b',
+  accBg:  'rgba(245,158,11,.13)',
+  blue:   '#60a5fa',
+  bluBg:  'rgba(96,165,250,.13)',
+  grn:    '#34d399',
+  grnBg:  'rgba(52,211,153,.13)',
+  red:    '#f87171',
+  redBg:  'rgba(248,113,113,.13)',
+  yel:    '#fbbf24',
+  yelBg:  'rgba(251,191,36,.13)',
+  pur:    '#c084fc',
+  purBg:  'rgba(192,132,252,.13)',
+  txt:    '#dde3ee',
+  dim:    '#6b7a99',
+  mut:    '#1e2235',
+  F:      "'IBM Plex Sans', system-ui, sans-serif",
+  M:      "'IBM Plex Mono', monospace",
 };
 
-// ─── SITE INFO ────────────────────────────────────────────────────────────────
-const SITE = "Heidelberg Materials — Zwijndrecht";
-const SITE_SHORT = "Zwijndrecht";
+// ─── ROLLEN ─────────────────────────────────────────────────
+const ROLES = [
+  { id:'prod',      label:'Productie Verantwoordelijke', icon:'👷', type:'desktop', color:C.acc  },
+  { id:'ploeg',     label:'Leidinggevende / Ploegbaas',  icon:'🔧', type:'desktop', color:C.blue },
+  { id:'onderhoud', label:'Onderhoud',                   icon:'⚙️', type:'desktop', color:C.pur  },
+  { id:'preventie', label:'Preventie',                   icon:'🦺', type:'desktop', color:C.grn  },
+  { id:'werk',      label:'Werknemer',                   icon:'👤', type:'mobile',  color:C.blue },
+  { id:'nieuw',     label:'Nieuwe Werknemer',             icon:'🆕', type:'mobile',  color:C.grn  },
+  { id:'ext',       label:'Externe / Onderaannemer',      icon:'🏗️', type:'mobile',  color:C.yel  },
+];
 
-// ─── USERS ────────────────────────────────────────────────────────────────────
-const USERS_DB = {
-  "admin@heidelbergsafety.be":          { pw:"admin2026",          id:1, name:"Jan Vermeersch",      role:"admin",          avatar:"JV", functie:"Veiligheidscoördinator", afdeling:"H&S",          onboardingDone:true  },
-  "leidinggevende@heidelbergsafety.be": { pw:"leidinggevende2026", id:2, name:"Sara Bogaert",        role:"leidinggevende", avatar:"SB", functie:"Ploegchef Productie",    afdeling:"Productie",    onboardingDone:true  },
-  "werknemer@heidelbergsafety.be":      { pw:"werknemer2026",      id:3, name:"Mihai Ionescu",       role:"medewerker",     avatar:"MI", functie:"Productie-operator",     afdeling:"Productie",    onboardingDone:true  },
-  "aannemer@heidelbergsafety.be":       { pw:"aannemer2026",       id:4, name:"Thomas Declercq",     role:"aannemer",       avatar:"TD", functie:"Externe aannemer",       afdeling:"Extern",       onboardingDone:true  },
-  "nieuw@heidelbergsafety.be":          { pw:"nieuw2026",          id:5, name:"Nieuwe Medewerker",   role:"medewerker",     avatar:"NM", functie:"Productie-operator",     afdeling:"Productie",    onboardingDone:false },
+const NAV = {
+  prod:      ['dashboard','ploegverslagen','actielijst','veiligheid','dagresultaten','taken','inspecties','startcontroles','planning','opleidingen','toolbox','onboarding','externen','documenten','noodplan'],
+  ploeg:     ['dashboard','ploegverslagen','actielijst','veiligheid','dagresultaten','taken','inspecties','startcontroles','planning','opleidingen','toolbox','onboarding','externen','documenten','noodplan'],
+  onderhoud: ['dashboard','actielijst','startcontroles','taken','planning','toolbox','documenten','noodplan'],
+  preventie: ['dashboard','veiligheid','inspecties','opleidingen','toolbox','onboarding','externen','documenten','noodplan'],
 };
 
-// ─── ECHTE PROCEDURES (uit Heidelberg Materials documenten) ───────────────────
-const BIBLIOTHEEK = [
-  {
-    id:1, cat:"Procedures",
-    titel:"Werken op hoogte — Groepsnorm",
-    versie:"v2.0", datum:"nov 2017", auteur:"Group HR / Group H&S",
-    tags:["Val","Hoogte","Steiger","PBM","Valbeveiliging"],
-    beschrijving:"Groepsnorm die minimumeisen vooropstelt voor de uitvoering van werken op hoogte. Van toepassing op alle Heidelberg Materials locaties en contractanten.",
-    kernpunten:[
-      "Vermijd werken op hoogte waar mogelijk (technische engineering)",
-      "Gebruik collectieve bescherming (steigers, relingen) als eerste keuze",
-      "Valstopsysteem verplicht bij werken zonder collectieve bescherming",
-      "Risicoanalyse vereist vóór aanvang van elke werkzaamheid op hoogte",
-      "Volledig veiligheidsharnas verplicht — simpele lichaamsriemen verboden",
-      "Werkvergunning vereist wanneer risico niet technisch beheersbaar is",
-      "Jaarlijkse opleiding verplicht voor alle betrokken personen",
-      "Alle uitrusting regelmatig inspecteren door gekwalificeerd persoon",
-    ],
-    verboden:[
-      "Werken op hoogte zonder risicoanalyse",
-      "Defecte ladders of steigers gebruiken",
-      "Hoogwerker (MHW) bewegen met personen erin (tenzij specifiek ontworpen)",
-      "Personen optillen met vorkheftruck zonder gecertificeerde kooi",
-    ],
-    pbm:["Volledig veiligheidsharnas","Valstoplijn of oprolmechanisme","Helm met kinriem","Antislipschoeisel"],
-  },
-  {
-    id:2, cat:"Procedures",
-    titel:"Risicobeheer veiligheid & gezondheid — Groepsnorm",
-    versie:"v1.1", datum:"jan 2021", auteur:"Group H&S",
-    tags:["Risicobeoordeling","Gevaren","LMRA","JSA","Risicoanalyse"],
-    beschrijving:"Groepsnorm voor het systematisch identificeren, beoordelen en beheersen van veiligheids- en gezondheidsrisico's. Basis van alle veiligheidsactiviteiten bij Heidelberg Materials.",
-    kernpunten:[
-      "5 stappen: documenteren → gevaren identificeren → risico beoordelen → beheersen → herevalueren",
-      "Risicobeoordelingen minimaal om de 3 jaar herzien",
-      "Dynamische risicobeoordeling (LMRA) vereist voor elke taak",
-      "Controlehiërarchie: eliminatie → substitutie → isolatie → technisch → administratief → PBM",
-      "Hoge en extreme risico's als prioriteit behandelen",
-      "Contractanten moeten eigen risicobeoordeling voorleggen",
-      "Alle medewerkers opgeleid in risicobeoordelingstechnieken",
-    ],
-    verboden:[
-      "Starten met een taak zonder risicobeoordeling",
-      "Dynamische risicobeoordeling gebruiken voor niet-routinetaken",
-      "Risico's over- of onderschatten",
-    ],
-    pbm:["Afhankelijk van risicobeoordeling","PBM als laatste stap in controlehiërarchie"],
-  },
-  {
-    id:3, cat:"Procedures",
-    titel:"Werken in besloten ruimten — BeNe procedure",
-    versie:"v1.0", datum:"2022", auteur:"BeNe H&S",
-    tags:["Besloten ruimte","Zuurstof","Gas","Vergunning","Atmosfeer"],
-    beschrijving:"Procedure voor het veilig betreden en werken in besloten ruimten. Geldt voor alle Heidelberg Materials locaties in België en Nederland.",
-    kernpunten:[
-      "Werkvergunning verplicht vóór elke betreding van een besloten ruimte",
-      "Atmosferische meting verplicht: zuurstof, brandbare gassen, toxische stoffen",
-      "Stand-by persoon verplicht aanwezig buiten de ruimte",
-      "Reddingsplan opstellen vóór aanvang",
-      "Continu meten van atmosfeer tijdens de werkzaamheden",
-      "Communicatie tussen werknemer en stand-by te allen tijde gegarandeerd",
-      "Evacuatieprocedure en reddingsuitrusting aanwezig op locatie",
-    ],
-    verboden:[
-      "Betreden zonder werkvergunning",
-      "Werken alleen in besloten ruimte zonder stand-by",
-      "Betreden zonder atmosferische meting",
-      "Open vuur of vonkproducerende werkzaamheden zonder gasvrij attest",
-    ],
-    pbm:["Gasdetector","Persluchttoestel (indien vereist)","Veiligheidsharnas met reddingslijn","Helm","Handschoenen"],
-  },
-  {
-    id:4, cat:"Procedures",
-    titel:"Veiligheid bezoekers en aannemers — BeNe procedure",
-    versie:"v1.0", datum:"2022", auteur:"BeNe H&S",
-    tags:["Bezoekers","Aannemers","Inductie","Toegang","Contractors"],
-    beschrijving:"Procedure voor het veilig ontvangen en begeleiden van bezoekers en externe aannemers op Heidelberg Materials locaties in België en Nederland.",
-    kernpunten:[
-      "Alle bezoekers en aannemers volgen verplichte veiligheidsinductie bij aankomst",
-      "Aannemers moeten eigen risicobeoordelingen voorleggen vóór aanvang werk",
-      "Permanent begeleider verplicht voor bezoekers zonder inductie",
-      "Aannemers dragen zelf verantwoordelijkheid voor PBM's van hun medewerkers",
-      "Heidelberg Materials-normen zijn minimumvereisten — strengste norm geldt",
-      "Melden van incidenten verplicht, ook voor aannemers",
-      "Toegang enkel via hoofdingang met registratie",
-    ],
-    verboden:[
-      "Bezoekers zonder begeleiding op de werkplek",
-      "Aanvang werkzaamheden zonder goedgekeurde risicoanalyse",
-      "Betreden productiegebieden zonder verplichte PBM's",
-    ],
-    pbm:["Veiligheidshelm","Veiligheidsbril","Veiligheidsschoenen (S3)","Fluovest","Handschoenen (zones)"],
-  },
-  {
-    id:5, cat:"Procedures",
-    titel:"Machine beveiliging (Machine Safeguarding) — BeNe procedure",
-    versie:"v1.0", datum:"2022", auteur:"BeNe H&S",
-    tags:["Machines","Beveiliging","Kapjes","LOTO","Onderhoud"],
-    beschrijving:"Procedure voor het veilig beveiligen van machines en het voorkomen van contact met gevaarlijke bewegende delen. BeNe-specifieke uitwerking van de Groepsnorm.",
-    kernpunten:[
-      "Alle gevaarlijke machinedelen voorzien van vaste of beweeglijke beveiligingen",
-      "LOTO (Lockout/Tagout) verplicht bij onderhoud, reiniging of storing",
-      "Beveiligingen nooit verwijderen of overbruggen zonder werkvergunning",
-      "Jaarlijkse inspectie van alle machinebeveiliging door bevoegd persoon",
-      "Defecte beveiliging: machine onmiddellijk stilleggen en markeren 'Buiten gebruik'",
-      "Opleiding verplicht voor alle bedieners van machines",
-      "Wijzigingen aan machines altijd via technische dienst en met goedkeuring H&S",
-    ],
-    verboden:[
-      "Machine bedienen met verwijderde of defecte beveiliging",
-      "Beveiligingen overbruggen of uitschakelen",
-      "Schoonmaken of onderhoud zonder LOTO",
-      "Onbevoegd aanpassen of wijzigen van machinebeveiliging",
-    ],
-    pbm:["Snijwerende handschoenen","Veiligheidsbril","Gehoorbescherming","Veiligheidsschoenen"],
-  },
-  {
-    id:6, cat:"Procedures",
-    titel:"Rijveiligheid op de site — BeNe procedure",
-    versie:"v1.0", datum:"2022", auteur:"BeNe H&S",
-    tags:["Rijden","Voertuigen","Heftruck","Verkeer","Site"],
-    beschrijving:"Procedure voor veilig rijgedrag op Heidelberg Materials sites. Van toepassing op alle voertuigen inclusief heftrucks, vrachtwagens en personenwagens.",
-    kernpunten:[
-      "Maximumsnelheid op de site: 20 km/u (tenzij anders aangegeven)",
-      "Voetgangers hebben altijd voorrang op alle rijpaden",
-      "Gordel verplicht in alle voertuigen op de site",
-      "GSM-verbod tijdens het rijden — ook handsfree indien afleiding",
-      "Rijbewijzen en heftruck-attesten actueel houden",
-      "Dagelijkse controle van voertuig vóór ingebruikname verplicht",
-      "Scheiding voetgangers/voertuigen waar mogelijk verplicht",
-      "Alcohol- en drugstesten mogelijk bij vermoeden of na incident",
-    ],
-    verboden:[
-      "Rijden onder invloed van alcohol, drugs of medicatie met rijverbod",
-      "GSM-gebruik tijdens het rijden",
-      "Snelheidslimiet overschrijden",
-      "Personen vervoeren in laadruimte of op vork van heftruck",
-      "Voertuig verlaten zonder handrem en motor uit",
-    ],
-    pbm:["Fluovest buiten voertuig","Veiligheidsschoenen bij in-/uitstappen","Gordel in voertuig"],
-  },
-];
+const NL = {
+  dashboard:      { label:'Dashboard',         icon:'⬛' },
+  ploegverslagen: { label:'Ploegverslagen',    icon:'📋' },
+  actielijst:     { label:'Actielijst',        icon:'✅' },
+  veiligheid:     { label:'Veiligheid',        icon:'⚠️' },
+  dagresultaten:  { label:'Dagresultaten',     icon:'📊' },
+  taken:          { label:'Taken',             icon:'☑️' },
+  inspecties:     { label:'Inspecties',        icon:'🔍' },
+  startcontroles: { label:'Startcontroles',    icon:'▶️' },
+  planning:       { label:'Planning',          icon:'📅' },
+  opleidingen:    { label:'Opleidingen',       icon:'🎓' },
+  toolbox:        { label:'Toolbox',           icon:'🧰' },
+  onboarding:     { label:'Onboarding',        icon:'🆕' },
+  externen:       { label:'Externen',          icon:'🏗️' },
+  documenten:     { label:'Documenten',        icon:'📁' },
+  noodplan:       { label:'Noodplan',          icon:'🚨' },
+};
 
-// ─── TOOLBOXEN (op basis van echte procedures) ────────────────────────────────
-const TOOLBOXEN_DATA = [
-  {
-    id:1, titel:"Werken op hoogte — veilig aan het werk",
-    duur:"25 min", cat:"Val & hoogte", verplicht:true, gevolgd:false, datum:null, procedureId:1,
-    inhoud:[
-      "Wanneer spreek je van 'werken op hoogte'? (elk valrisico, ook 0,5m)",
-      "De 3 stappen: vermijd — voorkom — minimaliseer",
-      "Juiste gebruik van steigers, ladders en hoogwerkers (MHW)",
-      "Valstopsysteem: harnas, lijn, verankeringspunt — de ketting",
-      "Werkvergunning: wanneer en hoe aanvragen",
-      "Praktische oefening: harnas correct aandoen en controleren",
-    ],
-  },
-  {
-    id:2, titel:"Risicobeoordeling & LMRA — even nadenken vóór je start",
-    duur:"20 min", cat:"Risicobeheer", verplicht:true, gevolgd:false, datum:null, procedureId:2,
-    inhoud:[
-      "Wat is een gevaar? Wat is een risico? — het verschil",
-      "De 5 stappen van risicobeheer",
-      "LMRA (Last Minute Risk Assessment): hoe en wanneer",
-      "De controlehiërarchie: van eliminatie tot PBM",
-      "Praktijkoefening: LMRA uitvoeren aan je werkpost",
-      "Wanneer STOP zeggen en hulp vragen",
-    ],
-  },
-  {
-    id:3, titel:"Besloten ruimten — gevaren die je niet ziet",
-    duur:"30 min", cat:"Besloten ruimten", verplicht:true, gevolgd:false, datum:null, procedureId:3,
-    inhoud:[
-      "Definitie besloten ruimte: niet ontworpen voor verblijf, beperkte toegang",
-      "Onzichtbare gevaren: zuurstoftekort, giftige gassen, explosierisico",
-      "Verplichte stappen: werkvergunning → meting → stand-by → communicatie",
-      "Gasdetector: correct gebruik en interpretatie",
-      "Reddingsprocedure: wat als iemand bewusteloos is?",
-      "Praktisch: waar vind je de werkvergunning en het meettoestel?",
-    ],
-  },
-  {
-    id:4, titel:"Veiligheid bezoekers & aannemers — jouw verantwoordelijkheid",
-    duur:"20 min", cat:"Aannemers", verplicht:true, gevolgd:false, datum:null, procedureId:4,
-    inhoud:[
-      "Waarom specifieke regels voor bezoekers en aannemers?",
-      "Inductie: wat moet iedereen weten vóór ze de site betreden",
-      "Jouw rol als gastheer: begeleiden, informeren, controleren",
-      "PBM-vereisten: wie is verantwoordelijk?",
-      "Wat bij een incident met een aannemer of bezoeker?",
-      "Melden en registreren: hoe werkt het systeem?",
-    ],
-  },
-  {
-    id:5, titel:"Machine beveiliging & LOTO — energie vergrendelen",
-    duur:"25 min", cat:"Machines & LOTO", verplicht:true, gevolgd:false, datum:null, procedureId:5,
-    inhoud:[
-      "Waarom machinebeveiliging levens redt: cijfers en cases",
-      "Soorten beveiligingen: vast, beweeglijk, aanwezigheidsdetectie",
-      "LOTO stap voor stap: 6 stappen om energie veilig te vergrendelen",
-      "Wat te doen bij een defecte beveiliging: 'Buiten gebruik' procedure",
-      "Jaarlijkse inspectie: wat controleer je en hoe documenteer je?",
-      "Verboden handelingen: wanneer zeg je NEE?",
-    ],
-  },
-  {
-    id:6, titel:"Rijveiligheid op de site — regels voor iedereen",
-    duur:"15 min", cat:"Rijveiligheid", verplicht:true, gevolgd:false, datum:null, procedureId:6,
-    inhoud:[
-      "Snelheidslimieten en verkeersregels op onze site (20 km/u)",
-      "Voetgangers hebben altijd voorrang — ook voor de heftruck",
-      "Dagelijkse voertuigcontrole: checklist punt voor punt",
-      "GSM-verbod en gordeldracht: geen uitzonderingen",
-      "Heftruck specifiek: stabiliteitsproblemen en blindehoeken",
-      "Alcohol en drugs: nultolerantie, ook de dag ervoor",
-    ],
-  },
-];
+// ─── ECHTE DATA — ARGEX KLEIGEBOUW BURCHT ────────────────────
+const D = {
+  ploegverslagen: [
+    { id:1, datum:'23/03/2026', ploeg:'Ochtenddienst 06-14', baas:'Bouzambou Abid', afd:'Productie', tags:['onderhoud'], status:'Nieuw',
+      tekst:'Smering ovens: manueel bijsmeren tot donderdag (interventie Lionoil gepland). Tandaandrijving DO & BO mee opvolgen en indien nodig smeren. Temp TO voldoende hoog houden (840°C) om werking oven te verzekeren. PB5 actief — mengeling 3 stof / 1 korrels — 17,5% — 6 hertz. Normale productie + bijtrekken pos 3 (10%) wegens uitzeving TBF. Stofpreventie toepassen gezien droog weer.' },
+    { id:2, datum:'22/03/2026', ploeg:'Avonddienst 14-22', baas:'Felix Johnny', afd:'Productie', tags:['productie'], status:'Verwerkt',
+      tekst:'Verdere steenwol verwerken tot alles op is. Maandagochtend ombouwen naar DANO en TBF zeven. Maximaal op 8/16R werken wegens veel bestellingen. Temp TO op 840°C gehouden. Levering kalk vrijdagavond (18u) en maandagochtend (4u). Huurwiellader niet stationair laten draaien — betaling per draaiuur. Stockeren brokken voortaan tegen box wwa koek langs kant KVB.' },
+    { id:3, datum:'21/03/2026', ploeg:'Nachtdienst 22-06', baas:'Boeckling David', afd:'Productie', tags:['onderhoud'], status:'Verwerkt',
+      tekst:'Persluchtprobleem opgelost (reden: Luscher). Pomp bekken blijft in stop wegens vervuild water. Brokkendepot dient als stofopslag — tunnelwerken vereisen vrije ruimte pos 1. Brokken op kade tegen box wwa, Sterhoek neemt wekelijks weg richting groeve. Bicar verder verwerken. Zodra silo leegkomt noteer in ploegverslag en start kalkinstallatie op.' },
+    { id:4, datum:'20/03/2026', ploeg:'Ochtenddienst 06-14', baas:'Bouzambou Abid', afd:'Productie', tags:['veiligheid'], status:'Verwerkt',
+      tekst:'Verder steenwol verwerken (proef steenwol — mengeling 1 steenwol / 2 stof / 1 korrels aan 7 hertz). Staalname uitgevoerd voor labo. Puur WWA koek inzetten aan 16% om 2u ifv staalnames. Na seintje labo terugzetten naar vorige mengeling. Donderdag 26 maart staalname OMS Duink — voldoende laten liggen. Nu het droger is stofpreventie toepassen.' },
+    { id:5, datum:'19/03/2026', ploeg:'Avonddienst 14-22', baas:'Felix Johnny', afd:'Productie', tags:['productie'], status:'Verwerkt',
+      tekst:'Steenwol verder verwerken. Komende late/nacht 1 staal voor lab als dens in bandbreedte zit. Maandagochtend om 6u komt boot voor UK laden. Voeren al over naar kade. Levering kalk vrijdagavond 18u en maandagochtend 4u. Biowater opgewerkt — terugzetten vorige oxide mengeling en instelling. Donderdag 26 maart staalname OMS Duink.' },
+  ],
+  actielijst: [
+    { id:1, omschr:'Smering ovens manueel bijhouden tot interventie Lionoil',  machine:'Oven T1/T2/T4',  prio:'Hoog',   aan:'De Grave Jurgen',  dl:'26/03', status:'In behandeling', bron:'Ploegverslag' },
+    { id:2, omschr:'Tandaandrijving DO & BO controleren en smeren',            machine:'Oven DO/BO',     prio:'Hoog',   aan:'Vermeulen Franky', dl:'25/03', status:'Nieuw',          bron:'Ploegverslag' },
+    { id:3, omschr:'Pomp bekken reinigen — vervuild water',                    machine:'Pomp bekken',    prio:'Normaal',aan:'De Cock Wesley',   dl:'28/03', status:'In behandeling', bron:'Ploegverslag' },
+    { id:4, omschr:'Ombouwen KVB — TBF zeven maandagochtend',                 machine:'KVB / Zeef',     prio:'Normaal',aan:'Bouzambou Abid',   dl:'24/03', status:'Nieuw',          bron:'Ploegverslag' },
+    { id:5, omschr:'Staalname OMS Duink donderdag 26 maart',                  machine:'PB5 / DANO',     prio:'Normaal',aan:'Vervynckt Nele',   dl:'26/03', status:'Openstaand',     bron:'Dagresultaten' },
+    { id:6, omschr:'Onderhoud KVB woensdag',                                  machine:'KVB',            prio:'Laag',   aan:'Desmedt Kristof',  dl:'25/03', status:'Afgerond',       bron:'Preventief' },
+  ],
+  veiligheid: [
+    { id:1, datum:'19/03/2026', type:'Bijna-incident', ernst:'Normaal', loc:'Productie — oven area', descr:'Bij staalname voor labo werden veiligheidsregels niet volledig nageleefd — PBM niet correct gedragen bij hoge temperaturen nabij oven (840°C). Situatie gemeld en gecorrigeerd. Toolbox PBM gebruik gepland als opvolging.', status:'In onderzoek', melder:'Bouzambou Abid' },
+    { id:2, datum:'17/03/2026', type:'EHBO',           ernst:'Laag',   loc:'Zeefgebouw — band B61',  descr:'Lichte snijwonde bij aanpassen zeefpositie. EHBO toegepast door Tondeleir Kovan (EHBO hulpverlener productie). Wonde gereinigd en verbonden. Werknemer kon shift verderzetten. Preventie verwittigd.', status:'Opgelost', melder:'Tondeleir Kovan' },
+    { id:3, datum:'05/03/2026', type:'Gevaarlijke situatie', ernst:'Hoog', loc:'Kade — huurwiellader', descr:'Huurwiellader werd langdurig stationair gelaten door chauffeur — betaling per draaiuur + verhoogd risico CO-emissie in semi-gesloten ruimte. Chauffeurs opnieuw geïnformeerd. Ploegbazen gevraagd dit actief op te volgen en te communiceren.', status:'Afgesloten', melder:'Felix Johnny' },
+    { id:4, datum:'25/02/2026', type:'Bijna-incident', ernst:'Normaal', loc:'Elektrofilter kamer 1', descr:'Filterstof weggenomen tijdens Bicar injectie zonder isolatie van stroom. Procedure niet gevolgd. ALLE filterstof tijdens Bicar injectie moet opzij blijven tot donderdag voor staalname labo. Procedure aangescherpt en gecommuniceerd aan alle ploegen.', status:'Afgesloten', melder:'Anoniem' },
+  ],
+  externen: [
+    { naam:'Technicus Lionoil',  bedrijf:'Lionoil',         type:'Onderhoudsfirma',    in:'08:00', out:null,    vca:true,  status:'Op site',     contact:'Verbraecken Bert' },
+    { naam:'Inspecteur Vinçotte',bedrijf:'Vinçotte',        type:'Keuringsinstelling', in:'09:30', out:null,    vca:true,  status:'Op site',     contact:'Van Kersschaver Steven' },
+    { naam:'Chauffeur Biemans',  bedrijf:'Biemans Transport',type:'Transport',          in:'06:30', out:'08:45', vca:false, status:'Uitgecheckt', contact:'Bouzambou Abid' },
+  ],
+  opleidingen: [
+    { naam:'Boeckling David',      opl:'Vorkheftruck',        cat:'Technisch',  verval:'16/01/2029', status:'Geldig',        verp:true  },
+    { naam:'Charai Abdel-hak',     opl:'Vorkheftruck',        cat:'Technisch',  verval:'17/01/2029', status:'Geldig',        verp:true  },
+    { naam:'Felix Johnny',         opl:'Vorkheftruck',        cat:'Technisch',  verval:'16/01/2029', status:'Geldig',        verp:true  },
+    { naam:'Bouzambou Abid',       opl:'EHBO',                cat:'EHBO',       verval:'24/04/2024', status:'Verlopen',      verp:true  },
+    { naam:'Tondeleir Kovan',      opl:'BA4 Elektriciteit',   cat:'Technisch',  verval:'03/01/2029', status:'Geldig',        verp:false },
+    { naam:'Diba Hamid',           opl:'BA5 Elektriciteit',   cat:'Technisch',  verval:'06/01/2031', status:'Geldig',        verp:false },
+    { naam:'Pagnon Sonny',         opl:'VCA Basis',           cat:'Veiligheid', verval:'18/10/2022', status:'Verlopen',      verp:true  },
+    { naam:'De Keersmaeker Jean-P',opl:'Rijbewijs vrachtwagen',cat:'Rijbewijs', verval:'11/09/2028', status:'Geldig',        verp:true  },
+    { naam:'Hermans Nicholas',     opl:'Vorkheftruck',        cat:'Technisch',  verval:'09/01/2029', status:'Geldig',        verp:true  },
+    { naam:'Vercauteren Kenny',    opl:'EHBO',                cat:'EHBO',       verval:'27/10/2024', status:'Verlopen',      verp:true  },
+  ],
+  keuringen: [
+    { middel:'HS-installatie',                type:'Jaarlijkse keuring',   keurder:'Vinçotte',    verval:'05/05/2026', status:'Geldig'        },
+    { middel:'LS thermo grafisch onderzoek',  type:'Jaarlijkse keuring',   keurder:'Intern',      verval:'11/03/2026', status:'Verlopen'      },
+    { middel:'Hijstoebehoren & heftoestellen',type:'3-maandelijkse keuring',keurder:'Vinçotte',   verval:'01/10/2025', status:'Verlopen'      },
+    { middel:'Laagspanning installatie',      type:'5-jaarlijkse keuring', keurder:'Vinçotte',    verval:'12/04/2027', status:'Geldig'        },
+    { middel:'Laadinrichting elektrisch',     type:'5-jaarlijkse keuring', keurder:'Vinçotte',    verval:'27/03/2026', status:'Bijna verlopen'},
+    { middel:'Persoonlijke valbeveiliging',   type:'Jaarlijkse keuring',   keurder:'Vinçotte',    verval:'17/04/2026', status:'Bijna verlopen'},
+    { middel:'Materiaal brandbestrijding',    type:'Jaarlijkse keuring',   keurder:'Somati-fie',  verval:'04/05/2026', status:'Geldig'        },
+    { middel:'Branddetectie & alarminstallatie',type:'Jaarlijkse keuring', keurder:'Intern',      verval:'28/03/2026', status:'Bijna verlopen'},
+    { middel:'Persluchthouders',              type:'5-jaarlijkse keuring', keurder:'Vinçotte',    verval:'01/09/2028', status:'Geldig'        },
+    { middel:'Autohefbrug',                   type:'Jaarlijkse keuring',   keurder:'Vinçotte',    verval:'14/04/2026', status:'Bijna verlopen'},
+  ],
+  planning: [
+    { naam:'Charai Abdel-hak',     shifts:['06-14','06-14','06-14','06-14','06-14','Vrij','Vrij']     },
+    { naam:'Felix Johnny',         shifts:['14-22','14-22','14-22','14-22','14-22','Vrij','Vrij']     },
+    { naam:'Boeckling David',      shifts:['22-06','22-06','22-06','22-06','22-06','Vrij','Vrij']     },
+    { naam:'Tondeleir Kovan',      shifts:['06-14','06-14','06-14','Verlof','Verlof','Vrij','Vrij']   },
+    { naam:'Rajjib Billal',        shifts:['14-22','14-22','Ziek','Ziek','14-22','Vrij','Vrij']       },
+    { naam:'Van Roeyen Pascal',    shifts:['22-06','22-06','22-06','22-06','Vrij','Vrij','22-06']     },
+    { naam:'Hermans Nicholas',     shifts:['06-14','06-14','06-14','06-14','Vrij','Vrij','Vrij']      },
+    { naam:'Pagnon Sonny',         shifts:['14-22','14-22','14-22','Verlof','14-22','Vrij','Vrij']    },
+    { naam:'Capon Kayne',          shifts:['22-06','22-06','22-06','22-06','22-06','Vrij','Vrij']     },
+    { naam:'Vercauteren Kenny',    shifts:['06-14','06-14','Vrij','06-14','06-14','Vrij','Vrij']      },
+  ],
+  taken: [
+    { id:1, titel:'Ombouwen KVB naar TBF zeven',          afd:'Productie', prio:'Hoog',   aan:'Bouzambou Abid',  status:'Openstaand', foto:false },
+    { id:2, titel:'Smering ovens DO & BO controleren',    afd:'Onderhoud', prio:'Hoog',   aan:'Vermeulen Franky',status:'In uitvoering',foto:true },
+    { id:3, titel:'Staalname OMS Duink donderdag 26/3',   afd:'Labo',      prio:'Normaal',aan:'Vervynckt Nele',  status:'Openstaand', foto:false },
+    { id:4, titel:'Nooduitgangen en verzamelpunt controleren',afd:'Preventie',prio:'Normaal',aan:'Verbraecken Bert',status:'Afgerond', foto:true  },
+    { id:5, titel:'Electrofilter kamer 1+2 inspectie',    afd:'Onderhoud', prio:'Laag',   aan:'De Cock Wesley',  status:'Openstaand', foto:true  },
+    { id:6, titel:'Startcontrole oven T1 ochtenddienst',  afd:'Productie', prio:'Hoog',   aan:'Charai Abdel-hak',status:'Afgerond',   foto:false },
+    { id:7, titel:'Stofpreventie maatregelen activeren',  afd:'Preventie', prio:'Normaal',aan:'Verbraecken Bert', status:'In uitvoering',foto:false},
+  ],
+  inspecties: [
+    { naam:'Werkplaatsinspectie Productiehal',    datum:'20/03/2026', door:'Verbraecken Bert',   score:84, nok:3, status:'In opvolging' },
+    { naam:'Maandelijkse check Zeefgebouw',       datum:'13/03/2026', door:'Van Laeken Johan',   score:91, nok:2, status:'Afgesloten'  },
+    { naam:'Kade & opslagruimtes inspectie',      datum:'05/03/2026', door:'Verbraecken Bert',   score:77, nok:6, status:'Opgelost'    },
+    { naam:'Electrofilter & stofinstallatie',     datum:'24/02/2026', door:'Verbraecken Bert',   score:88, nok:2, status:'Afgesloten'  },
+  ],
+  startcontroles: [
+    { machine:'Oven T1',        datum:'23/03/2026', shift:'Ochtenddienst 06-14', op:'Charai Abdel-hak', status:'OK'  },
+    { machine:'Oven T2',        datum:'23/03/2026', shift:'Ochtenddienst 06-14', op:'Charai Abdel-hak', status:'OK'  },
+    { machine:'PB5',            datum:'23/03/2026', shift:'Ochtenddienst 06-14', op:'Bouzambou Abid',   status:'OK'  },
+    { machine:'Haspelmessen H1',datum:'23/03/2026', shift:'Ochtenddienst 06-14', op:'Tondeleir Kovan',  status:'NOK' },
+    { machine:'Oven T4',        datum:'22/03/2026', shift:'Avonddienst 14-22',   op:'Felix Johnny',     status:'OK'  },
+    { machine:'Ziften',         datum:'22/03/2026', shift:'Avonddienst 14-22',   op:'Vercauteren Kenny',status:'OK'  },
+    { machine:'Band B61',       datum:'21/03/2026', shift:'Nachtdienst 22-06',   op:'Boeckling David',  status:'OK'  },
+  ],
+  toolboxen: [
+    { id:1, titel:'PBM — correct gebruik bij ovens en hoge temperaturen', datum:'14/03/2026', door:'Verbraecken Bert', deelnemers:16, status:'Afgerond' },
+    { id:2, titel:'Noodprocedures en evacuatieplan Argex Burcht',         datum:'28/02/2026', door:'Verbraecken Bert', deelnemers:21, status:'Afgerond' },
+    { id:3, titel:'Bicar injectie — veilige werking en staalname protocol',datum:'15/03/2026',door:'Verbraecken Bert', deelnemers:14, status:'Afgerond' },
+    { id:4, titel:'Werken op hoogte — valbeveiliging en steigers',        datum:'01/04/2026', door:'Verbraecken Bert', deelnemers:null,status:'Gepland' },
+  ],
+  onboarding: [
+    { naam:'Flores Campos Alejandro', functie:'Operator allround',    start:'02/03/2026', voortgang:75, status:'In uitvoering',    begeleider:'Bouzambou Abid'  },
+    { naam:'Claeys Robbe',            functie:'Operator allround',    start:'09/03/2026', voortgang:45, status:'In uitvoering',    begeleider:'Felix Johnny'    },
+    { naam:'Malakzai Ziaullah',       functie:'Zifter',              start:'17/02/2026', voortgang:100,status:'Wacht goedkeuring',begeleider:'Charai Abdel-hak'},
+  ],
+  ehbo: [
+    { naam:'Charai Abdel-hak',    locatie:'Productie',              gsm:'' },
+    { naam:'Bouzambou Abid',      locatie:'Productie',              gsm:'' },
+    { naam:'Verbraecken Bert',    locatie:'Hoofdbureau',            gsm:'+32 491 86 66 77' },
+    { naam:'Tondeleir Kovan',     locatie:'Productie',              gsm:'' },
+    { naam:'Felix Johnny',        locatie:'Productie',              gsm:'' },
+    { naam:'Vermeulen Franky',    locatie:'Atelier / Onderhoud',    gsm:'' },
+    { naam:'De Grave Jurgen',     locatie:'Atelier / Onderhoud',    gsm:'' },
+    { naam:'De Keersmaeker Guido',locatie:'Zeefgebouw',             gsm:'' },
+    { naam:'Vercauteren Kenny',   locatie:'Productie',              gsm:'' },
+    { naam:'Smet Lucien',         locatie:'Zeefgebouw',             gsm:'' },
+    { naam:'De Wilde Mario',      locatie:'Zeefgebouw',             gsm:'' },
+    { naam:'Brodelet Nickolay',   locatie:'Zeefgebouw',             gsm:'' },
+    { naam:'Vervynckt Nele',      locatie:'Labo',                   gsm:'+32 498 93 78 59' },
+    { naam:'Paternoster Stef',    locatie:'Opzak / Oud magazijn',   gsm:'' },
+    { naam:'Rotthier Gert',       locatie:'Hoofdbureau',            gsm:'+32 492 76 43 49' },
+  ],
+  noodcontacten: [
+    { naam:'Johny Bultheel',    functie:'Plant Manager & Co-CEO',           gsm:'+32 475 69 01 43', teams:'+32 3 250 15 04' },
+    { naam:'Cindy De Koster',   functie:'Manager Preventie Kwaliteit Milieu',gsm:'+32 478 88 12 69', teams:'+32 3 614 38 17' },
+    { naam:'Bert Verbraecken',  functie:'Preventieadviseur',                gsm:'+32 491 86 66 77', teams:'+32 3 614 37 04' },
+    { naam:'Kurt Vernimmen',    functie:'Managing Director H2O Group',      gsm:'+32 475 68 98 51', teams:'+32 3 250 15 01' },
+    { naam:'Bouzambou Abid',    functie:'Fieldcoach Productie',             gsm:'+32 468 31 35 55', teams:'+32 3 614 37 02' },
+    { naam:'Ploegbaas',         functie:'Ploegbaas productie (na kantooruren)',gsm:'+32 473 77 99 86',teams:'' },
+    { naam:'Van Kersschaver Steven',functie:'Verantwoordelijke Elektrisch onderhoud',gsm:'',teams:'+32 3 614 37 31' },
+    { naam:'Werner Bolsens',    functie:'Maintenance Manager',              gsm:'+32 474 69 38 87', teams:'+32 3 250 15 03' },
+  ],
+  documenten: [
+    { cat:'Noodplan',      naam:'F-NP-001 Checklist ontvangst melding',              datum:'jan 2026', type:'PDF' },
+    { cat:'Noodplan',      naam:'F-NP-002 Aanwezigheidscontrole verzamelplaats',     datum:'jan 2026', type:'PDF' },
+    { cat:'Noodplan',      naam:'F-NP-004 Lijst interne telefoonnummers Argex',      datum:'jan 2026', type:'PDF' },
+    { cat:'Noodplan',      naam:'F-NP-005 Lijst externe telefoonnummers',            datum:'jan 2026', type:'PDF' },
+    { cat:'Noodplan',      naam:'F-NP-007 Checklijst Crisis Management Team',        datum:'jan 2026', type:'PDF' },
+    { cat:'Noodplan',      naam:'F-NP-008 Richtlijnen melding calamiteiten',         datum:'jan 2026', type:'PDF' },
+    { cat:'Noodplan',      naam:'F-NP-010 Evacuatieverantwoordelijken per zone',     datum:'jan 2026', type:'PDF' },
+    { cat:'Noodplan',      naam:'F-NP-011 EHBO-hulpverleners per site',              datum:'jan 2026', type:'PDF' },
+    { cat:'Noodplan',      naam:'F-NP-012 Crisis Management Team & vervangers',      datum:'jan 2026', type:'PDF' },
+    { cat:'Procedures',    naam:'SOP-001 Startcontrole Ovens T1/T2/T4',             datum:'feb 2026', type:'PDF' },
+    { cat:'Procedures',    naam:'SOP-002 Bicar injectie protocol & staalname',       datum:'feb 2026', type:'PDF' },
+    { cat:'Procedures',    naam:'SOP-003 Zeefgebouw & TBF zeven procedures',        datum:'jan 2026', type:'PDF' },
+    { cat:'Procedures',    naam:'SOP-004 Kade — laden/lossen procedure',            datum:'mrt 2026', type:'PDF' },
+    { cat:'MSDS',          naam:'MSDS Kleikorrel (Leca/Argex)',                     datum:'dec 2025', type:'PDF' },
+    { cat:'MSDS',          naam:'MSDS Bicar (Natriumwaterstofcarbonaat)',            datum:'jan 2026', type:'PDF' },
+    { cat:'MSDS',          naam:'MSDS Houtstof (Biomassa)',                          datum:'dec 2025', type:'PDF' },
+    { cat:'Risicoanalyses',naam:'RA Werken op hoogte — Argex Burcht 2025',          datum:'nov 2025', type:'PDF' },
+    { cat:'Risicoanalyses',naam:'RA Draaiende onderdelen — Ovens & banden',         datum:'okt 2025', type:'PDF' },
+    { cat:'Risicoanalyses',naam:'RA Stofexplosie — Zeefgebouw & Electrofilter',     datum:'sep 2025', type:'PDF' },
+    { cat:'Handleidingen', naam:'Handleiding Zeefinstallatie — Banden B41/B61-63',  datum:'jun 2025', type:'PDF' },
+    { cat:'Handleidingen', naam:'Handleiding PB5 — Productieband 5',               datum:'mrt 2025', type:'PDF' },
+  ],
+};
 
-// ─── CERTIFICATEN ─────────────────────────────────────────────────────────────
-const MIJN_OPL = [
-  { naam:"VCA Basis",              datum:"2022-01-15", verval:"2027-01-15", status:"ok"         },
-  { naam:"EHBO Level 1",           datum:"2024-06-01", verval:"2026-06-01", status:"ok"         },
-  { naam:"Werken op hoogte",       datum:"2024-03-10", verval:"2026-03-10", status:"ok"         },
-  { naam:"Heftruck B+C",           datum:"2023-04-10", verval:"2025-04-10", status:"verlopen"   },
-  { naam:"Brandbestrijding BHV",   datum:"2023-09-01", verval:"2025-09-01", status:"binnenkort" },
-];
+// ─── BADGE HELPERS ────────────────────────────────────────────
+function Bdg({ c, bg, children }) {
+  return <span style={{ display:'inline-flex', alignItems:'center', padding:'2px 8px', borderRadius:4, fontSize:11, fontWeight:700, letterSpacing:'.06em', textTransform:'uppercase', color:c, background:bg, whiteSpace:'nowrap', fontFamily:C.F }}>{children}</span>;
+}
 
-const TEAM_CERTIFICATEN = [
-  { id:1, name:"Jan Vermeersch",    avatar:"JV", functie:"Veiligheidscoördinator", afdeling:"H&S", opleidingen:[
-    { naam:"VCA VOL",               datum:"2022-01-15", verval:"2027-01-15", ok:true  },
-    { naam:"EHBO Level 2",          datum:"2024-06-01", verval:"2026-06-01", ok:true  },
-    { naam:"Werken op hoogte",      datum:"2024-03-10", verval:"2026-03-10", ok:true  },
-    { naam:"Brandwacht",            datum:"2023-09-01", verval:"2025-09-01", ok:false },
-  ]},
-  { id:2, name:"Sara Bogaert",      avatar:"SB", functie:"Ploegchef Productie",    afdeling:"Productie", opleidingen:[
-    { naam:"VCA VOL",               datum:"2023-05-20", verval:"2028-05-20", ok:true  },
-    { naam:"Heftruck B+C",          datum:"2024-01-15", verval:"2026-01-15", ok:true  },
-    { naam:"EHBO Level 1",          datum:"2023-06-01", verval:"2025-06-01", ok:false },
-  ]},
-  { id:3, name:"Mihai Ionescu",     avatar:"MI", functie:"Productie-operator",     afdeling:"Productie", opleidingen:[
-    { naam:"VCA Basis",             datum:"2022-01-15", verval:"2027-01-15", ok:true  },
-    { naam:"EHBO Level 1",          datum:"2024-06-01", verval:"2026-06-01", ok:true  },
-    { naam:"Werken op hoogte",      datum:"2024-03-10", verval:"2026-03-10", ok:true  },
-    { naam:"Heftruck B+C",          datum:"2023-04-10", verval:"2025-04-10", ok:false },
-    { naam:"Brandbestrijding BHV",  datum:"2023-09-01", verval:"2025-09-01", ok:false },
-  ]},
-  { id:5, name:"Piotr Kowalski",    avatar:"PK", functie:"Onderhoudstechnieker",   afdeling:"Onderhoud", opleidingen:[
-    { naam:"VCA VOL",               datum:"2023-09-10", verval:"2028-09-10", ok:true  },
-    { naam:"Valbeveiliging",        datum:"2023-11-05", verval:"2025-11-05", ok:false },
-    { naam:"Elektrisch BA4/BA5",    datum:"2024-02-20", verval:"2026-02-20", ok:true  },
-    { naam:"LOTO certificaat",      datum:"2024-05-01", verval:"2026-05-01", ok:true  },
-  ]},
-  { id:6, name:"Lena Martens",      avatar:"LM", functie:"Kwaliteitscontrole",     afdeling:"Kwaliteit", opleidingen:[
-    { naam:"VCA VOL",               datum:"2023-07-01", verval:"2028-07-01", ok:true  },
-    { naam:"Heftruck B",            datum:"2024-01-15", verval:"2026-01-15", ok:true  },
-  ]},
-  { id:7, name:"Ahmed Benali",      avatar:"AB", functie:"Onderhoud elektrisch",   afdeling:"Onderhoud", opleidingen:[
-    { naam:"Elektrisch BA4/BA5",    datum:"2022-05-20", verval:"2025-05-20", ok:false },
-    { naam:"Gevaarlijke stoffen",   datum:"2024-03-10", verval:"2027-03-10", ok:true  },
-    { naam:"VCA Basis",             datum:"2021-09-10", verval:"2026-09-10", ok:true  },
-  ]},
-];
+function prioBdg(p) {
+  const m = { Hoog:[C.red,C.redBg], Normaal:[C.yel,C.yelBg], Laag:[C.grn,C.grnBg] };
+  const [c,bg] = m[p]||[C.dim,C.mut]; return <Bdg c={c} bg={bg}>{p}</Bdg>;
+}
+function statBdg(s) {
+  const m = { 'Nieuw':[C.blue,C.bluBg], 'In behandeling':[C.yel,C.yelBg], 'Afgerond':[C.grn,C.grnBg], 'Verwerkt':[C.grn,C.grnBg], 'In onderzoek':[C.yel,C.yelBg], 'Opgelost':[C.grn,C.grnBg], 'Afgesloten':[C.dim,C.mut+'44'], 'Geldig':[C.grn,C.grnBg], 'Bijna verlopen':[C.yel,C.yelBg], 'Verlopen':[C.red,C.redBg], 'Op site':[C.acc,C.accBg], 'Uitgecheckt':[C.dim,C.mut+'44'], 'OK':[C.grn,C.grnBg], 'NOK':[C.red,C.redBg], 'In uitvoering':[C.blue,C.bluBg], 'Openstaand':[C.acc,C.accBg], 'Gepland':[C.blue,C.bluBg], 'In opvolging':[C.yel,C.yelBg], 'Wacht goedkeuring':[C.acc,C.accBg] };
+  const [c,bg] = m[s]||[C.dim,C.mut+'44']; return <Bdg c={c} bg={bg}>{s}</Bdg>;
+}
+function typeBdg(t) {
+  const m = { 'EHBO':[C.red,C.redBg], 'Bijna-incident':[C.yel,C.yelBg], 'Gevaarlijke situatie':[C.acc,C.accBg], 'Arbeidsongeval':[C.red,C.redBg] };
+  const [c,bg] = m[t]||[C.dim,C.mut]; return <Bdg c={c} bg={bg}>{t}</Bdg>;
+}
+function ernstBdg(e) {
+  const m = { Hoog:[C.red,C.redBg], Normaal:[C.yel,C.yelBg], Laag:[C.grn,C.grnBg] };
+  const [c,bg] = m[e]||[C.dim,C.mut]; return <Bdg c={c} bg={bg}>{e}</Bdg>;
+}
+function tagChip(tag) {
+  const m = { 'onderhoud':[C.pur,C.purBg], 'veiligheid':[C.red,C.redBg], 'EHBO':[C.red,C.redBg], 'productie':[C.blue,C.bluBg], 'labo':[C.grn,C.grnBg] };
+  const [c,bg] = m[tag]||[C.dim,C.mut]; return <Bdg key={tag} c={c} bg={bg}>{tag}</Bdg>;
+}
 
-// ─── CONTACTEN ────────────────────────────────────────────────────────────────
-const VERTROUWENSPERSONEN = [
-  { naam:"Karen Pieters",  rol:"Vertrouwenspersoon intern",  tel:"0478 55 23 10", email:"k.pieters@heidelbergmaterials.com", desc:"Bereikbaar ma–vr 8u–17u. Vertrouwelijk gesprek mogelijk.", kleur:"#1565C0", init:"KP" },
-  { naam:"Marc Declercq",  rol:"Ext. vertrouwenspersoon",    tel:"0474 88 01 34", email:"m.declercq@idewe.be",               desc:"Via IDEWE. Spreekt NL/FR/EN. Anoniem contact: 0800 30 801.", kleur:"#1565C0", init:"MD" },
-];
-const EHBO_LEDEN = [
-  { naam:"Sofie Vandenberghe", rol:"EHBO'er — Hal 1 & 2",   tel:"0479 12 34 56", email:"s.vandenberghe@heidelbergmaterials.com", desc:"AED: ingang hal 1, naast drankautomaat.", kleur:HM.green, init:"SV" },
-  { naam:"Bram Wouters",       rol:"EHBO'er — Hal 3 & 4",   tel:"0476 98 76 54", email:"b.wouters@heidelbergmaterials.com",      desc:"AED: naast kantine, hal 3.",             kleur:HM.green, init:"BW" },
-  { naam:"Yasmine El Haddad",  rol:"EHBO'er — Kantoor",     tel:"0472 44 55 66", email:"y.elhaddad@heidelbergmaterials.com",     desc:"Ma/Wo/Vr aanwezig. AED: receptie.",     kleur:HM.green, init:"YE" },
-];
+// ─── UI PRIMITIVES ───────────────────────────────────────────
+function Card({ children, style }) {
+  return <div style={{ background:C.card, border:`1px solid ${C.bdr}`, borderRadius:10, padding:20, ...style }}>{children}</div>;
+}
 
-// ─── NOODPLAN ─────────────────────────────────────────────────────────────────
-const NOODSCENARIOS = [
-  { id:"brand",         ico:"🔥", label:"Brand",               kleur:"#C0392B", bg:"#FFF0EE", stappen:[
-    { nr:1,ico:"🔴",tit:"Alarm slaan",           txt:"Druk op het dichtstbijzijnde brandalarm of bel intern 333." },
-    { nr:2,ico:"📢",tit:"Collega's verwittigen",  txt:"Waarschuw iedereen. Niemand mag achterblijven." },
-    { nr:3,ico:"🚪",tit:"Evacueer onmiddellijk",  txt:"Gebruik de dichtstbijzijnde nooduitgang. NOOIT de lift." },
-    { nr:4,ico:"🚒",tit:"Bel 112",                txt:"Bel 112 — geef locatie, wat er brandt, aantal personen." },
-    { nr:5,ico:"📍",tit:"Verzamelplaats",         txt:"Parking hoofdingang — zone A (groen bord). Meld je bij BHV." },
-    { nr:6,ico:"🚫",tit:"Niet terugkeren",        txt:"Keer NOOIT terug tot brandweer toestemming geeft." },
-  ]},
-  { id:"bommelding",    ico:"💣", label:"Bommelding",           kleur:"#7B1FA2", bg:"#F3E8FF", stappen:[
-    { nr:1,ico:"📞",tit:"Neem de melding aan",    txt:"Blijf rustig. Noteer alles: wat zegt de beller, taal, achtergrond." },
-    { nr:2,ico:"🔕",tit:"Alarm NIET activeren",   txt:"Activeer brandalarm NIET — dit kan ontsteken." },
-    { nr:3,ico:"📱",tit:"Bel intern 333",         txt:"Verwittig intern 333 en daarna politie 101." },
-    { nr:4,ico:"👔",tit:"Leidinggevende beslist", txt:"Enkel leidinggevende beslist over evacuatie. Volg op." },
-    { nr:5,ico:"🚶",tit:"Rustig evacueren",       txt:"Rustig en ordelijk via aangeduide routes, geen lift." },
-    { nr:6,ico:"🔍",tit:"Niets aanraken",         txt:"Verdachte voorwerpen NOOIT aanraken. Laat voor politie." },
-  ]},
-  { id:"olielek",       ico:"🛢", label:"Olielek",              kleur:"#5D4037", bg:"#EFEBE9", stappen:[
-    { nr:1,ico:"🚫",tit:"Stop de activiteit",     txt:"Stop alle werkzaamheden in de buurt. Zet machines uit." },
-    { nr:2,ico:"🔥",tit:"Ontstekingsbronnen weg", txt:"Geen roken, geen open vuur, geen vonken in de buurt." },
-    { nr:3,ico:"📢",tit:"Meld het lek",           txt:"Leidinggevende verwittigen en intern 333 bellen." },
-    { nr:4,ico:"🧱",tit:"Begrens het lek",        txt:"Absorptiemateriaal gebruiken. PBM's dragen!" },
-    { nr:5,ico:"🚰",tit:"Voorkom afvoer",         txt:"Olie NIET in riool of waterloop. Dichtstbijzijnde put sluiten." },
-    { nr:6,ico:"📋",tit:"Meld als incident",      txt:"Registreer als milieu-incident in Heidelberg Safety." },
-  ]},
-  { id:"gaslek",        ico:"💨", label:"Gaslek",               kleur:"#1565C0", bg:"#EEF4FF", stappen:[
-    { nr:1,ico:"👃",tit:"Gaslucht vastgesteld",   txt:"Gaslucht of sissend geluid? Onmiddellijk stoppen." },
-    { nr:2,ico:"💡",tit:"Geen elektriciteit",     txt:"GEEN lichten of apparaten aan/uit — vonkgevaar." },
-    { nr:3,ico:"🚪",tit:"Evacueer en ventileer",  txt:"Ruimte verlaten, deuren open laten, gebruik trap." },
-    { nr:4,ico:"📵",tit:"Geen GSM in de buurt",   txt:"Telefoneer NIET nabij het lek. Ga 50m weg eerst." },
-    { nr:5,ico:"📞",tit:"Bel 112 en 333",         txt:"Hulpdiensten (112) en intern (333). Locatie doorgeven." },
-    { nr:6,ico:"🚫",tit:"Niet terugkeren",        txt:"NIET betreden tot brandweer veiligheid bevestigt." },
-  ]},
-  { id:"arbeidsongeval",ico:"🚑", label:"Arbeidsongeval",       kleur:"#C0392B", bg:"#FFF0EE", stappen:[
-    { nr:1,ico:"🔒",tit:"Beveilig de omgeving",   txt:"Gevaar geweken? Stel de zone veilig. Geen extra slachtoffers." },
-    { nr:2,ico:"🩺",tit:"Eerste hulp verlenen",   txt:"Bel EHBO'er. Slachtoffer NIET bewegen tenzij acuut gevaar." },
-    { nr:3,ico:"📞",tit:"Bel 112 bij ernstig letsel",txt:"Bij ernstig letsel: 112. Intern noodnummer: 333." },
-    { nr:4,ico:"📢",tit:"Verwittig leidinggevende",txt:"Onmiddellijk leidinggevende en veiligheidscoördinator informeren." },
-    { nr:5,ico:"🔍",tit:"Bewaar de situatie",     txt:"NIETS wijzigen op de werkplek tot onderzoek afgerond." },
-    { nr:6,ico:"📋",tit:"Registreer het ongeval", txt:"Meld zo snel mogelijk in de Heidelberg Safety app." },
-  ]},
-];
+function Btn({ children, onClick, primary, sm, danger, ghost }) {
+  const base = { display:'inline-flex', alignItems:'center', gap:6, padding: sm?'5px 12px':'8px 16px', borderRadius:6, border:'none', fontSize:sm?11:13, fontWeight:600, fontFamily:C.F, letterSpacing:'.01em', transition:'opacity .15s', lineHeight:1.4 };
+  if (primary) return <button onClick={onClick} style={{...base, background:C.acc, color:'#000'}}>{children}</button>;
+  if (danger)  return <button onClick={onClick} style={{...base, background:C.redBg, color:C.red, border:`1px solid ${C.red}33`}}>{children}</button>;
+  if (ghost)   return <button onClick={onClick} style={{...base, background:'transparent', color:C.dim, border:`1px solid ${C.bdr}`}}>{children}</button>;
+  return <button onClick={onClick} style={{...base, background:C.mut, color:C.dim, border:`1px solid ${C.bdrL}`}}>{children}</button>;
+}
 
-// ─── COMITÉ VERSLAGEN ─────────────────────────────────────────────────────────
-const COMITE = [
-  { id:1, datum:"12 feb 2025", titel:"CPBW vergadering Q1 2025", punten:["Bespreking incidentenrapport Q4 2024","Nieuwe VIK heftruck goedgekeurd voor Zwijndrecht","Actieplan akoestiek hal 3 — deadline mei 2025","Rondgangverslag site goedgekeurd","Bespreking implementatie rijveiligheidsprocedure"] },
-  { id:2, datum:"14 nov 2024", titel:"CPBW vergadering Q4 2024", punten:["Evaluatie toolbox-campagne werken op hoogte","Ziekteverzuim besproken — geen veiligheidsgerelateerde oorzaken","Noodplan Zwijndrecht geüpdatst — nieuwe verzamelplaats zone A","Vragen medewerkers: ventilatie hal 2 en parkeerbeleid"] },
-  { id:3, datum:"22 aug 2024", titel:"CPBW vergadering Q3 2024", punten:["Jaarplan preventie 2025 goedgekeurd","Evaluatie EHBO-opleidingen — 3 nieuwe EHBO'ers gecertificeerd","Nieuwe vertrouwenspersoon Karen Pieters voorgesteld","Resultaten zomerrondgang — 2 verbeterpunten opgelost"] },
-];
-
-// ─── INCIDENTEN ───────────────────────────────────────────────────────────────
-const INCIDENT_TYPES = [
-  { id:"gevaarlijk", ico:"⚠️", label:"Gevaarlijke situatie",   kleur:HM.amber, bg:HM.amberLight, desc:"Gevaar of bijna-ongeval zonder letsel." },
-  { id:"ongeval",    ico:"🚨", label:"Ongeval met letsel",      kleur:HM.red,   bg:HM.redLight,   desc:"Incident waarbij iemand gewond raakte." },
-  { id:"materieel",  ico:"🔧", label:"Materiële schade",        kleur:HM.blue,  bg:HM.blueLight,  desc:"Schade aan machines of gebouwen, geen letsel." },
-];
-const ERNST_NIVEAUS = [
-  { id:"laag",    label:"Laag",    kleur:HM.green, desc:"Minimaal gevaar, geen letsel" },
-  { id:"matig",   label:"Matig",   kleur:HM.amber, desc:"Beperkt letsel of schade" },
-  { id:"hoog",    label:"Hoog",    kleur:HM.red,   desc:"Ernstig letsel of grote schade" },
-  { id:"kritiek", label:"Kritiek", kleur:"#7B1FA2", desc:"Levensbedreigend" },
-];
-const OORZAKEN = ["Menselijke fout","Onvoldoende instructie/opleiding","Defect materieel","Onveilige omstandigheid","Ontbrekende PBM's","Procedure niet gevolgd","Tijdsdruk","Communicatiefout","Andere"];
-const MOCK_MELDINGEN = [
-  { id:1, type:"gevaarlijk", titel:"Olievlek gangpad hal 3",       ernst:"matig",  status:"afgehandeld", datum:"10 mrt 2025", melder:"Mihai Ionescu",  locatie:"Hal 3 — gangpad B", beschrijving:"Olievlek op gangpad, uitglijdrisico voor passerende medewerkers.", oorzaak:"Onveilige omstandigheid", directeActie:"Zone afgezet, vloer gereinigd", actie:"Preventieve check alle leidingen gepland", verantwoordelijke:"Sara Bogaert", deadline:"17 mrt 2025" },
-  { id:2, type:"ongeval",    titel:"Snijwond rechterhand slijpen", ernst:"matig",  status:"onderzoek",   datum:"08 mrt 2025", melder:"Piotr Kowalski", locatie:"Hal 2 — slijppost",  beschrijving:"Snijwond bij gebruik haakse slijper zonder snijwerende handschoenen.", oorzaak:"Ontbrekende PBM's", directeActie:"EHBO verleend, wonde verbonden", actie:"Snijwerende handschoenen verplicht gesteld slijppost", verantwoordelijke:"Jan Vermeersch", deadline:"15 mrt 2025" },
-  { id:3, type:"materieel",  titel:"Heftruck raakt palletrek",     ernst:"laag",   status:"gemeld",      datum:"12 mrt 2025", melder:"Thomas Declercq",locatie:"Magazijn — rij C",    beschrijving:"Heftruck beschadigt palletrek bij manoeuvreren.", oorzaak:"Menselijke fout", directeActie:"Inspectie rek uitgevoerd, veilig bevonden", actie:"Extra instructie chauffeur, markeringen verbeteren", verantwoordelijke:"Sara Bogaert", deadline:"19 mrt 2025" },
-];
-
-// ─── ONBOARDING ───────────────────────────────────────────────────────────────
-const ONBOARDING_STAPPEN = [
-  { id:"huisregels", ico:"📜", tit:"Huisregels & Gedragscode",    desc:"Lees en bevestig de Heidelberg Materials gedragscode voor Zwijndrecht." },
-  { id:"noodplan",   ico:"🚨", tit:"Noodplan & Evacuatieplan",    desc:"Ken de noodscenario's, evacuatieroutes en noodnummers van onze site." },
-  { id:"contacten",  ico:"🩺", tit:"EHBO & Vertrouwenspersonen",  desc:"Maak kennis met de contactpersonen die jou kunnen helpen." },
-  { id:"procedures", ico:"📋", tit:"Kernprocedures lezen",        desc:"Lees de 3 belangrijkste procedures voor jouw veiligheid." },
-  { id:"toolbox",    ico:"🎬", tit:"Introductietoolbox dag 1",    desc:"Verplichte veiligheidstoolbox volgen en digitaal ondertekenen." },
-  { id:"quiz",       ico:"🧠", tit:"Kennisquiz",                  desc:"Beantwoord 5 vragen om je onboarding af te ronden." },
-];
-const QUIZ = [
-  { v:"Wat is het interne noodnummer bij brand of nood op onze site?",        opts:["222","333","444","555"],                                    juist:1 },
-  { v:"Waar is de verzamelplaats bij evacuatie?",                              opts:["Kantine","Hal 3","Parking hoofdingang zone A","Receptie"],  juist:2 },
-  { v:"Wat is de eerste stap in de controlehiërarchie bij risicobeheer?",     opts:["PBM aanpassen","Administratieve maatregel","Eliminatie","Substitutie"], juist:2 },
-  { v:"Wat betekent LOTO bij machineonderhoud?",                              opts:["Lock Out Tag Out","Light Off Turn Off","Load On Take Over","Line Of Training"], juist:0 },
-  { v:"Wat is de maximumsnelheid op de Heidelberg Materials site Zwijndrecht?",opts:["10 km/u","20 km/u","30 km/u","50 km/u"],                   juist:1 },
-];
-
-// ─── CSS ──────────────────────────────────────────────────────────────────────
-const css = `
-@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@700;800&display=swap');
-*{box-sizing:border-box;margin:0;padding:0;}
-body{background:#F4F6F4;font-family:'Source Sans 3',sans-serif;}
-@keyframes spin{to{transform:rotate(360deg);}}
-@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
-.fu{animation:fadeUp 0.25s ease forwards;}
-input,select,textarea{outline:none;font-family:inherit;}
-input:focus,select:focus,textarea:focus{border-color:#009D57!important;box-shadow:0 0 0 3px rgba(0,157,87,0.1)!important;}
-::-webkit-scrollbar{width:5px;}
-::-webkit-scrollbar-track{background:#F4F6F4;}
-::-webkit-scrollbar-thumb{background:#C8C8C8;border-radius:3px;}
-select option{background:#fff;color:#1C1C1C;}
-.rh:hover{background:#EDF7F2!important;cursor:pointer;}
-.bh{transition:all .15s;} .bh:hover{filter:brightness(0.91);transform:translateY(-1px);}
-`;
-
-// ─── UI COMPONENTEN ───────────────────────────────────────────────────────────
-const HLogo = ({ s=32 }) => (
-  <svg width={s} height={s} viewBox="0 0 40 40" fill="none">
-    <rect width="40" height="40" rx="8" fill="#009D57"/>
-    <rect x="10" y="8" width="6" height="24" rx="3" fill="white"/>
-    <rect x="10" y="18" width="13" height="6" rx="3" fill="white"/>
-    <path d="M20 18 Q30 16 30 25 Q30 32 23 32 L20 32 L20 26 Q24 26 24 25 Q24 22 20 22Z" fill="white"/>
-  </svg>
-);
-const Av = ({ i, s=36, c=HM.green }) => (
-  <div style={{width:s,height:s,borderRadius:"50%",background:c+"22",border:`2px solid ${c}44`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:s*.3,fontWeight:700,color:c,flexShrink:0}}>{i}</div>
-);
-const Tag = ({ label, color=HM.green }) => (
-  <span style={{fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:4,background:color+"18",color,letterSpacing:".02em",whiteSpace:"nowrap"}}>{label}</span>
-);
-const Card = ({ children, style={}, onClick, className="" }) => (
-  <div className={className} onClick={onClick} style={{background:HM.white,borderRadius:10,border:`1px solid #E0E8E2`,boxShadow:"0 1px 3px rgba(0,80,40,0.05)",padding:20,...style}}>{children}</div>
-);
-const SectionHead = ({ children, sub, right }) => (
-  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:22}}>
-    <div style={{display:"flex",alignItems:"center",gap:10}}>
-      <div style={{width:4,height:26,background:HM.green,borderRadius:2}}/>
+function HDR({ title, sub, action }) {
+  return (
+    <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:24 }}>
       <div>
-        <h2 style={{fontFamily:"'Source Serif 4',serif",fontSize:19,fontWeight:800,color:HM.gray900,letterSpacing:"-0.02em"}}>{children}</h2>
-        {sub && <div style={{fontSize:12,color:HM.gray500,marginTop:2}}>{sub}</div>}
+        <h2 style={{ fontSize:22, fontWeight:700, color:C.txt, letterSpacing:'-.02em' }}>{title}</h2>
+        {sub && <p style={{ fontSize:13, color:C.dim, marginTop:4 }}>{sub}</p>}
       </div>
+      {action && <div style={{ display:'flex', gap:8, alignItems:'center' }}>{action}</div>}
     </div>
-    {right && <div>{right}</div>}
-  </div>
-);
-const Btn = ({ onClick, children, variant="primary", disabled, style:sx={} }) => {
-  const v = {
-    primary:{background:disabled?"#aaa":HM.green,color:HM.white,border:"none"},
-    ghost:{background:"transparent",color:HM.gray700,border:`1.5px solid ${HM.gray300}`},
-    danger:{background:HM.redLight,color:HM.red,border:`1px solid ${HM.red}44`},
-  };
-  return <button onClick={onClick} disabled={disabled} className="bh" style={{padding:"9px 18px",borderRadius:6,cursor:disabled?"not-allowed":"pointer",fontFamily:"inherit",fontWeight:700,fontSize:13,...v[variant],...sx}}>{children}</button>;
-};
-const Inp = ({ label, type="text", value, onChange, placeholder, rows }) => (
-  <div style={{marginBottom:14}}>
-    {label && <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:5}}>{label}</div>}
-    {rows
-      ? <textarea value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} rows={rows} style={{width:"100%",border:`1.5px solid ${HM.gray300}`,borderRadius:7,padding:"10px 13px",color:HM.gray900,fontSize:13,lineHeight:1.6,resize:"vertical"}}/>
-      : <input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} style={{width:"100%",border:`1.5px solid ${HM.gray300}`,borderRadius:7,padding:"10px 13px",color:HM.gray900,fontSize:13}}/>
-    }
-  </div>
-);
-const Sel = ({ label, value, onChange, options }) => (
-  <div style={{marginBottom:14}}>
-    {label && <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:5}}>{label}</div>}
-    <select value={value} onChange={e=>onChange(e.target.value)} style={{width:"100%",border:`1.5px solid ${HM.gray300}`,borderRadius:7,padding:"10px 13px",color:HM.gray900,fontSize:13,background:HM.white,cursor:"pointer"}}>
-      {options.map(o=><option key={o.value||o} value={o.value||o}>{o.label||o}</option>)}
-    </select>
-  </div>
-);
+  );
+}
 
-// ─── LOGIN ─────────────────────────────────────────────────────────────────────
+function Tbl({ cols, rows }) {
+  return (
+    <div style={{ overflowX:'auto', borderRadius:8, border:`1px solid ${C.bdr}` }}>
+      <table style={{ width:'100%', borderCollapse:'collapse', fontFamily:C.F }}>
+        <thead>
+          <tr style={{ background:C.panel }}>
+            {cols.map((c,i) => <th key={i} style={{ padding:'10px 16px', textAlign:'left', fontSize:11, fontWeight:700, letterSpacing:'.06em', textTransform:'uppercase', color:C.dim, borderBottom:`1px solid ${C.bdr}`, whiteSpace:'nowrap' }}>{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r,ri) => (
+            <tr key={ri} style={{ borderBottom:`1px solid ${C.bdr}33`, transition:'background .1s' }} onMouseEnter={e=>e.currentTarget.style.background=C.cardH} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
+              {r.map((cell,ci) => <td key={ci} style={{ padding:'12px 16px', fontSize:13, color:C.txt }}>{cell}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Tabs({ items, active, onChange }) {
+  return (
+    <div style={{ display:'flex', gap:2, background:C.panel, borderRadius:8, padding:4, marginBottom:20, border:`1px solid ${C.bdr}`, width:'fit-content' }}>
+      {items.map(t => (
+        <button key={t.id} onClick={() => onChange(t.id)} style={{ padding:'7px 16px', borderRadius:6, border:'none', fontSize:13, fontWeight:600, fontFamily:C.F, background:active===t.id ? C.card : 'transparent', color:active===t.id ? C.txt : C.dim, transition:'all .15s', cursor:'pointer' }}>{t.label}</button>
+      ))}
+    </div>
+  );
+}
+
+// ─── LOGIN ────────────────────────────────────────────────────
 function Login({ onLogin }) {
-  const [email,setEmail]=useState(""); const [pw,setPw]=useState("");
-  const [err,setErr]=useState(""); const [loading,setLoading]=useState(false);
-  const go = async () => {
-    setErr("");
-    if(!email||!pw){setErr("Vul e-mail en wachtwoord in.");return;}
-    setLoading(true);
-    await new Promise(r=>setTimeout(r,700));
-    const u = USERS_DB[email.toLowerCase()];
-    if(!u||u.pw!==pw){setErr("Ongeldige combinatie.");setLoading(false);return;}
-    setLoading(false); onLogin({...u,email:email.toLowerCase()});
-  };
-  const DEMO = [
-    ["admin@heidelbergsafety.be","admin2026","Admin / Coördinator","#005C32"],
-    ["leidinggevende@heidelbergsafety.be","leidinggevende2026","Leidinggevende","#1565C0"],
-    ["werknemer@heidelbergsafety.be","werknemer2026","Werknemer","#2E7D32"],
-    ["aannemer@heidelbergsafety.be","aannemer2026","Aannemer / Extern","#E65100"],
-    ["nieuw@heidelbergsafety.be","nieuw2026","Nieuwe medewerker","#6A1B9A"],
-  ];
+  const [hover, setHover] = useState(null);
   return (
-    <div style={{minHeight:"100vh",background:`linear-gradient(150deg,${HM.greenDeep} 0%,${HM.greenDark} 60%,${HM.green} 100%)`,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
-      <div className="fu" style={{width:"100%",maxWidth:430}}>
-        <div style={{textAlign:"center",marginBottom:28}}>
-          <div style={{display:"inline-flex",alignItems:"center",gap:14,background:"rgba(255,255,255,0.13)",backdropFilter:"blur(10px)",borderRadius:14,padding:"14px 26px",border:"1px solid rgba(255,255,255,0.2)"}}>
-            <HLogo s={42}/>
-            <div style={{textAlign:"left"}}>
-              <div style={{fontFamily:"'Source Serif 4',serif",fontSize:20,fontWeight:800,color:HM.white,lineHeight:1}}>Heidelberg Safety</div>
-              <div style={{fontSize:12,color:"rgba(255,255,255,0.65)",marginTop:3}}>Heidelberg Materials · Zwijndrecht</div>
+    <div style={{ minHeight:'100vh', background:C.bg, display:'flex', alignItems:'center', justifyContent:'center', padding:24, fontFamily:C.F }}>
+      <GS />
+      <div style={{ width:'100%', maxWidth:720 }}>
+        {/* Logo */}
+        <div style={{ textAlign:'center', marginBottom:48 }}>
+          <div style={{ display:'inline-flex', alignItems:'center', gap:14, marginBottom:16 }}>
+            <div style={{ width:52, height:52, background:C.accBg, border:`2px solid ${C.acc}`, borderRadius:14, display:'flex', alignItems:'center', justifyContent:'center', fontSize:26 }}>🏭</div>
+            <div style={{ textAlign:'left' }}>
+              <div style={{ fontSize:28, fontWeight:800, color:C.txt, letterSpacing:'-.03em' }}>ARGEX OPS</div>
+              <div style={{ fontSize:13, color:C.dim, fontFamily:C.M }}>Kleigebouw Burcht — argex-platform.be</div>
             </div>
           </div>
+          <p style={{ fontSize:14, color:C.dim }}>Kies je rol om in te loggen</p>
         </div>
-        <div style={{background:HM.white,borderRadius:14,padding:28,boxShadow:"0 20px 60px rgba(0,50,25,0.35)"}}>
-          <div style={{fontFamily:"'Source Serif 4',serif",fontSize:17,fontWeight:800,color:HM.gray900,marginBottom:20}}>Aanmelden</div>
-          {[["E-mailadres","email",email,setEmail,"naam@heidelbergmaterials.com"],["Wachtwoord","password",pw,setPw,"••••••••"]].map(([l,t,v,s,p])=>(
-            <div key={l} style={{marginBottom:14}}>
-              <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:5}}>{l}</div>
-              <input type={t} value={v} onChange={e=>s(e.target.value)} placeholder={p} style={{width:"100%",border:`1.5px solid ${HM.gray300}`,borderRadius:7,padding:"11px 13px",color:HM.gray900,fontSize:14}}/>
-            </div>
+
+        {/* Role grid */}
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:12, marginBottom:24 }}>
+          {ROLES.filter(r=>r.type==='desktop').map(r => (
+            <button key={r.id} onClick={() => onLogin(r.id)} onMouseEnter={()=>setHover(r.id)} onMouseLeave={()=>setHover(null)}
+              style={{ background:hover===r.id ? C.cardH : C.card, border:`1px solid ${hover===r.id ? r.color+'66' : C.bdr}`, borderRadius:10, padding:'18px 20px', cursor:'pointer', display:'flex', alignItems:'center', gap:14, transition:'all .2s', textAlign:'left', fontFamily:C.F }}>
+              <div style={{ width:42, height:42, borderRadius:10, background:r.color+'18', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0 }}>{r.icon}</div>
+              <div>
+                <div style={{ fontSize:14, fontWeight:600, color:C.txt }}>{r.label}</div>
+                <div style={{ fontSize:12, color:C.dim, marginTop:2 }}>Desktop toegang</div>
+              </div>
+            </button>
           ))}
-          {err && <div style={{fontSize:13,color:HM.red,marginBottom:12,padding:"9px 13px",background:HM.redLight,borderRadius:6}}>⚠ {err}</div>}
-          <button onClick={go} disabled={loading} className="bh" style={{width:"100%",padding:12,background:loading?"#aaa":HM.green,color:HM.white,border:"none",borderRadius:7,fontFamily:"'Source Serif 4',serif",fontWeight:800,fontSize:15,cursor:loading?"not-allowed":"pointer"}}>
-            {loading?"Aanmelden…":"Aanmelden →"}
-          </button>
-          <div style={{marginTop:18}}>
-            <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:8}}>🔑 Klik om in te loggen</div>
-            {DEMO.map(([e,p,r,c])=>(
-              <div key={e} onClick={()=>{setEmail(e);setPw(p);}}
-                style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"9px 12px",borderRadius:8,marginBottom:5,cursor:"pointer",border:`1.5px solid ${c}22`,background:email===e?c+"12":"#fafafa",transition:"all .15s"}}
-                onMouseEnter={ev=>ev.currentTarget.style.background=c+"12"} onMouseLeave={ev=>ev.currentTarget.style.background=email===e?c+"12":"#fafafa"}>
-                <div style={{display:"flex",alignItems:"center",gap:8}}>
-                  <div style={{width:28,height:28,borderRadius:"50%",background:c+"22",border:`1.5px solid ${c}44`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,color:c,flexShrink:0}}>{r.substring(0,2).toUpperCase()}</div>
-                  <div>
-                    <div style={{fontSize:12,fontWeight:700,color:HM.gray900}}>{r}</div>
-                    <div style={{fontSize:10,color:HM.gray500}}>{e}</div>
-                  </div>
-                </div>
-                <div style={{fontSize:10,color:c,fontWeight:700,background:c+"15",padding:"2px 8px",borderRadius:4}}>{email===e?"✓ Geselecteerd":"Klik"}</div>
-              </div>
-            ))}
-          </div>
         </div>
-        <div style={{textAlign:"center",marginTop:12,fontSize:11,color:"rgba(255,255,255,0.4)"}}>🔒 HTTPS beveiligd · Alleen bevoegde gebruikers · {SITE}</div>
+
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:12 }}>
+          {ROLES.filter(r=>r.type==='mobile').map(r => (
+            <button key={r.id} onClick={() => onLogin(r.id)} onMouseEnter={()=>setHover(r.id)} onMouseLeave={()=>setHover(null)}
+              style={{ background:hover===r.id ? C.cardH : C.card, border:`1px solid ${hover===r.id ? r.color+'66' : C.bdr}`, borderRadius:10, padding:'16px 14px', cursor:'pointer', display:'flex', alignItems:'center', gap:10, transition:'all .2s', textAlign:'left', fontFamily:C.F }}>
+              <div style={{ width:36, height:36, borderRadius:8, background:r.color+'18', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, flexShrink:0 }}>{r.icon}</div>
+              <div>
+                <div style={{ fontSize:13, fontWeight:600, color:C.txt }}>{r.label}</div>
+                <div style={{ fontSize:11, color:C.dim, marginTop:1 }}>📱 Mobiel</div>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <p style={{ textAlign:'center', marginTop:32, fontSize:12, color:C.dim+'88', fontFamily:C.M }}>DEMO versie — login via Microsoft SSO in productie</p>
       </div>
     </div>
   );
 }
 
-// ─── ONBOARDING ────────────────────────────────────────────────────────────────
-function Onboarding({ user, onComplete }) {
-  const [stap,setStap]=useState(0); const [gedaan,setGedaan]=useState({});
-  const [naam,setNaam]=useState(""); const [quizAntw,setQuizAntw]=useState({}); const [quizDone,setQuizDone]=useState(false);
-  const h = ONBOARDING_STAPPEN[stap];
-  const score = Object.entries(quizAntw).filter(([i,a])=>QUIZ[+i].juist===a).length;
-  const bevestig = () => { setGedaan(p=>({...p,[h.id]:true})); if(stap<ONBOARDING_STAPPEN.length-1) setStap(s=>s+1); };
+// ─── DESKTOP APP ─────────────────────────────────────────────
+function Desktop({ role, onLogout }) {
+  const r = ROLES.find(x=>x.id===role);
+  const navItems = NAV[role] || [];
+  const [mod, setMod] = useState('dashboard');
+  const active = navItems.includes(mod) ? mod : navItems[0];
+
+  const MODS = { dashboard:ModDashboard, ploegverslagen:ModPloeg, actielijst:ModActie, veiligheid:ModVeil, dagresultaten:ModDag, taken:ModTaken, inspecties:ModInsp, startcontroles:ModStart, planning:ModPlan, opleidingen:ModOpl, toolbox:ModToolbox, onboarding:ModOnboard, externen:ModExt, documenten:ModDocs, noodplan:ModNoodplan };
+  const Comp = MODS[active] || ModDashboard;
 
   return (
-    <div style={{minHeight:"100vh",background:HM.bg}}>
-      <div style={{background:HM.green,padding:"0 20px",height:54,display:"flex",alignItems:"center",gap:12}}>
-        <HLogo s={32}/>
-        <div>
-          <div style={{fontFamily:"'Source Serif 4',serif",fontSize:15,fontWeight:800,color:HM.white}}>Heidelberg Safety</div>
-          <div style={{fontSize:11,color:"rgba(255,255,255,0.7)"}}>Onboarding · Welkom, {user.name.split(" ")[0]} · {SITE_SHORT}</div>
+    <div style={{ display:'flex', height:'100vh', background:C.bg, fontFamily:C.F, overflow:'hidden' }}>
+      <GS />
+      {/* Sidebar */}
+      <aside style={{ width:220, background:C.panel, borderRight:`1px solid ${C.bdr}`, display:'flex', flexDirection:'column', flexShrink:0, overflow:'hidden' }}>
+        {/* Logo */}
+        <div style={{ padding:'20px 16px 16px', borderBottom:`1px solid ${C.bdr}` }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <div style={{ fontSize:22 }}>🏭</div>
+            <div>
+              <div style={{ fontSize:14, fontWeight:800, color:C.txt, letterSpacing:'-.02em' }}>ARGEX OPS</div>
+              <div style={{ fontSize:10, color:C.dim, fontFamily:C.M }}>v6-final</div>
+            </div>
+          </div>
         </div>
+
+        {/* User */}
+        <div style={{ padding:'14px 16px', borderBottom:`1px solid ${C.bdr}` }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <div style={{ width:34, height:34, borderRadius:8, background:r.color+'22', border:`1px solid ${r.color}44`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:16 }}>{r.icon}</div>
+            <div>
+              <div style={{ fontSize:12, fontWeight:600, color:C.txt }}>{r.label.split(' ').slice(0,2).join(' ')}</div>
+              <div style={{ fontSize:10, color:r.color, fontWeight:600, textTransform:'uppercase', letterSpacing:'.05em' }}>Bert Verbraecken</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Nav */}
+        <nav style={{ flex:1, overflowY:'auto', padding:'8px 0' }}>
+          {navItems.map(id => {
+            const n = NL[id];
+            const isAct = active===id;
+            return (
+              <button key={id} onClick={()=>setMod(id)} style={{ display:'flex', alignItems:'center', gap:10, width:'100%', padding:'9px 16px', border:'none', background:isAct ? C.accBg : 'transparent', borderLeft:`3px solid ${isAct ? C.acc : 'transparent'}`, cursor:'pointer', textAlign:'left', fontFamily:C.F, transition:'all .1s' }}>
+                <span style={{ fontSize:14 }}>{n.icon}</span>
+                <span style={{ fontSize:13, fontWeight: isAct?600:400, color: isAct?C.acc:C.dim }}>{n.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Logout */}
+        <div style={{ padding:'12px 16px', borderTop:`1px solid ${C.bdr}` }}>
+          <button onClick={onLogout} style={{ width:'100%', padding:'8px', border:`1px solid ${C.bdr}`, borderRadius:6, background:'transparent', color:C.dim, fontSize:12, fontFamily:C.F, cursor:'pointer', display:'flex', alignItems:'center', gap:8 }}>↩ Uitloggen</button>
+        </div>
+      </aside>
+
+      {/* Content */}
+      <main style={{ flex:1, overflowY:'auto', padding:32 }}>
+        <Comp role={role} />
+      </main>
+    </div>
+  );
+}
+
+// ─── MODULE: DASHBOARD ─────────────────────────────────────
+function ModDashboard({ role }) {
+  const cards = [
+    { label:'Openstaande acties',    value:'4',  delta:'+1 deze week',     color:C.acc, bg:C.accBg },
+    { label:'Veiligheidsmeldingen',  value:'2',  delta:'actief open',      color:C.red, bg:C.redBg },
+    { label:'Verlopende keuringen',  value:'5',  delta:'binnen 60 dagen',  color:C.yel, bg:C.yelBg },
+    { label:'Externen op site',      value:'2',  delta:'actief ingecheckt',color:C.blue,bg:C.bluBg },
+  ];
+  const alerts = [
+    { txt:'🔴 Keuring LS thermo grafisch verlopen — 11/03/2026',   c:C.red },
+    { txt:'🔴 Keuring Hijstoebehoren verlopen — 01/10/2025',        c:C.red },
+    { txt:'🎓 EHBO Bouzambou Abid verlopen — 24/04/2024',           c:C.red },
+    { txt:'⚙️ Haspelmessen H1 — NOK bij startcontrole 23/03/2026', c:C.yel },
+    { txt:'🔔 Branddetectie keuring bijna verlopen — 28/03/2026',   c:C.yel },
+  ];
+  const recente = [
+    { tijd:'07:48', txt:'Ploegverslag Ochtenddienst ingediend door Bouzambou Abid',  ico:'📋' },
+    { tijd:'07:30', txt:'Startcontrole Oven T1 — OK — Charai Abdel-hak',             ico:'▶️' },
+    { tijd:'06:45', txt:'Actie #1 "Smering ovens" gestart door Vermeulen Franky',    ico:'✅' },
+    { tijd:'09:30', txt:'Inspecteur Vinçotte ingecheckt — Keuringsinstelling',        ico:'🏗️'},
+  ];
+
+  return (
+    <div>
+      <HDR title="Dashboard" sub={`Vandaag — 23 maart 2026  |  Argex Kleigebouw Burcht`} />
+
+      {/* Stat cards */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16, marginBottom:24 }}>
+        {cards.map((c,i) => (
+          <div key={i} style={{ background:c.bg, border:`1px solid ${c.color}33`, borderRadius:10, padding:20 }}>
+            <div style={{ fontSize:32, fontWeight:800, color:c.color, fontFamily:C.M, lineHeight:1 }}>{c.value}</div>
+            <div style={{ fontSize:13, color:C.txt, marginTop:6, fontWeight:600 }}>{c.label}</div>
+            <div style={{ fontSize:11, color:c.color+'aa', marginTop:2 }}>{c.delta}</div>
+          </div>
+        ))}
       </div>
-      <div style={{maxWidth:580,margin:"0 auto",padding:"28px 20px"}}>
-        <div style={{marginBottom:24}}>
-          <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:HM.gray500,marginBottom:6}}>
-            <span>Stap {stap+1} van {ONBOARDING_STAPPEN.length}</span>
-            <span style={{color:HM.green,fontWeight:700}}>{Math.round((Object.keys(gedaan).length/ONBOARDING_STAPPEN.length)*100)}% voltooid</span>
-          </div>
-          <div style={{height:7,background:"#D5EDE3",borderRadius:4,overflow:"hidden"}}>
-            <div style={{height:"100%",width:`${(Object.keys(gedaan).length/ONBOARDING_STAPPEN.length)*100}%`,background:HM.green,borderRadius:4,transition:"width .4s"}}/>
-          </div>
-          <div style={{display:"flex",gap:5,marginTop:10}}>
-            {ONBOARDING_STAPPEN.map((s,i)=>(
-              <div key={s.id} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
-                <div style={{width:22,height:22,borderRadius:"50%",background:gedaan[s.id]?HM.green:i===stap?HM.greenLight:"#fff",border:`2px solid ${gedaan[s.id]?HM.green:i===stap?HM.green:HM.gray300}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:800,color:gedaan[s.id]?HM.white:i===stap?HM.green:HM.gray300}}>{gedaan[s.id]?"✓":i+1}</div>
-                <span style={{fontSize:8,color:gedaan[s.id]?HM.green:i===stap?HM.green:HM.gray300,fontWeight:700,textTransform:"uppercase",textAlign:"center"}}>{s.tit.split(" ")[0].substring(0,6)}</span>
+
+      <div style={{ display:'grid', gridTemplateColumns:'1.2fr 1fr', gap:20 }}>
+        {/* Alerts */}
+        <Card>
+          <h3 style={{ fontSize:14, fontWeight:700, color:C.txt, marginBottom:14 }}>🔔 Openstaande meldingen</h3>
+          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            {alerts.map((a,i) => (
+              <div key={i} style={{ padding:'10px 14px', borderRadius:7, background:C.panel, border:`1px solid ${a.c}22`, fontSize:13, color:a.c }}>
+                {a.txt}
               </div>
             ))}
           </div>
-        </div>
-        <Card style={{marginBottom:16}}>
-          <div style={{display:"flex",gap:14,alignItems:"center",marginBottom:18,paddingBottom:14,borderBottom:`1px solid ${HM.gray100}`}}>
-            <div style={{width:48,height:48,borderRadius:10,background:HM.greenLight,display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>{h.ico}</div>
-            <div>
-              <div style={{fontFamily:"'Source Serif 4',serif",fontSize:17,fontWeight:800,color:HM.gray900}}>{h.tit}</div>
-              <div style={{fontSize:13,color:HM.gray500,marginTop:2}}>{h.desc}</div>
-            </div>
+        </Card>
+
+        {/* Recent activity */}
+        <Card>
+          <h3 style={{ fontSize:14, fontWeight:700, color:C.txt, marginBottom:14 }}>🕐 Recente activiteit</h3>
+          <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+            {recente.map((r,i) => (
+              <div key={i} style={{ display:'flex', gap:12, alignItems:'flex-start' }}>
+                <span style={{ fontSize:16 }}>{r.ico}</span>
+                <div>
+                  <div style={{ fontSize:12, color:C.dim, fontFamily:C.M }}>{r.tijd}</div>
+                  <div style={{ fontSize:13, color:C.txt }}>{r.txt}</div>
+                </div>
+              </div>
+            ))}
           </div>
-
-          {h.id==="huisregels" && (
-            <div>
-              <div style={{background:HM.gray50,borderRadius:8,padding:14,fontSize:13,color:HM.gray700,lineHeight:1.85,marginBottom:14,maxHeight:200,overflowY:"auto",border:`1px solid ${HM.gray100}`}}>
-                <div style={{fontWeight:700,color:HM.gray900,marginBottom:8}}>Heidelberg Materials Zwijndrecht — Gedragscode & Huisregels</div>
-                {["Draag altijd de verplichte PBM's in aangewezen zones (helm, bril, handschoenen, fluovest).",
-                  "Meld elk incident, hoe klein ook, onmiddellijk aan je leidinggevende of via de app.",
-                  "Voer altijd een LMRA (Last Minute Risk Assessment) uit vóór je aan een taak begint.",
-                  "Gebruik geen gsm tijdens het bedienen van machines of rijden met intern transport.",
-                  "Respecteer alle collega's — nultolerantie voor pesten, discriminatie of agressie.",
-                  "Roken uitsluitend in de aangeduide rookzone buiten het gebouw.",
-                  "Houd rijpaden vrij van obstakels — voetgangers hebben altijd voorrang.",
-                  "Bij twijfel over veiligheid: STOP het werk en vraag advies. Dat is je recht én plicht.",
-                  "Alcohol en drugs: absolute nultolerantie op de werkvloer.",
-                  "Beveiligingen van machines nooit verwijderen of omzeilen.",
-                ].map((r,i)=><div key={i} style={{paddingBottom:6,paddingTop:i>0?6:0,borderBottom:i<9?`1px solid ${HM.gray100}`:"none"}}>{i+1}. {r}</div>)}
-              </div>
-              <Inp label="Digitale handtekening — typ je volledige naam als bevestiging" value={naam} onChange={setNaam} placeholder="Volledige naam"/>
-              <Btn onClick={bevestig} disabled={naam.trim().length<3}>✅ Ik bevestig de huisregels gelezen en begrepen te hebben</Btn>
-            </div>
-          )}
-
-          {h.id==="noodplan" && (
-            <div>
-              <div style={{display:"flex",gap:10,marginBottom:14}}>
-                {[["112","Hulpdiensten",HM.red],["333","Intern noodnum.",HM.green]].map(([n,l,c])=>(
-                  <div key={n} style={{flex:1,background:c+"12",border:`2px solid ${c}33`,borderRadius:9,padding:"12px 14px",textAlign:"center"}}>
-                    <div style={{fontSize:11,fontWeight:700,color:c,textTransform:"uppercase"}}>{l}</div>
-                    <div style={{fontSize:32,fontWeight:800,color:c,fontFamily:"'Source Serif 4',serif"}}>{n}</div>
-                  </div>
-                ))}
-              </div>
-              <div style={{fontSize:12,color:HM.gray500,marginBottom:10}}>Op de site Zwijndrecht zijn er 5 noodscenario's. Klik op elk scenario om de stappen te bekijken in de Noodplan-module.</div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6,marginBottom:14}}>
-                {NOODSCENARIOS.map(s=>(
-                  <div key={s.id} style={{padding:"8px 10px",borderRadius:7,background:s.bg,border:`1px solid ${s.kleur}33`,textAlign:"center"}}>
-                    <div style={{fontSize:18,marginBottom:2}}>{s.ico}</div>
-                    <div style={{fontSize:11,fontWeight:700,color:s.kleur}}>{s.label}</div>
-                  </div>
-                ))}
-              </div>
-              <div style={{background:HM.greenLight,borderRadius:8,padding:"10px 14px",fontSize:12,color:HM.greenDark,marginBottom:14}}>
-                📍 Verzamelplaats: Parking hoofdingang Zwijndrecht — zone A (groen bord)
-              </div>
-              <Btn onClick={bevestig}>✅ Noodplan en verzamelplaats begrepen</Btn>
-            </div>
-          )}
-
-          {h.id==="contacten" && (
-            <div>
-              {[["EHBO'ers",EHBO_LEDEN],["Vertrouwenspersonen",VERTROUWENSPERSONEN]].map(([tit,lijst])=>(
-                <div key={tit} style={{marginBottom:14}}>
-                  <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:8}}>{tit}</div>
-                  {lijst.map(p=>(
-                    <div key={p.naam} style={{display:"flex",gap:10,alignItems:"center",background:HM.gray50,borderRadius:8,padding:"10px 12px",marginBottom:7,border:`1px solid ${HM.gray100}`}}>
-                      <Av i={p.init} s={38} c={p.kleur}/>
-                      <div>
-                        <div style={{fontSize:13,fontWeight:700,color:HM.gray900}}>{p.naam}</div>
-                        <div style={{fontSize:11,color:p.kleur,fontWeight:600}}>{p.rol}</div>
-                        <div style={{fontSize:12,color:HM.gray500}}>📞 {p.tel}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ))}
-              <Btn onClick={bevestig}>✅ Kennisgemaakt met contactpersonen</Btn>
-            </div>
-          )}
-
-          {h.id==="procedures" && (
-            <div>
-              <div style={{fontSize:12,color:HM.gray500,marginBottom:12}}>Lees de samenvatting van de 3 kernprocedures die op jouw functie van toepassing zijn:</div>
-              {BIBLIOTHEEK.slice(0,3).map(p=>(
-                <div key={p.id} style={{background:HM.gray50,borderRadius:8,padding:"12px 14px",marginBottom:10,border:`1px solid ${HM.gray100}`}}>
-                  <div style={{fontSize:13,fontWeight:700,color:HM.gray900,marginBottom:4}}>{p.titel}</div>
-                  <div style={{fontSize:12,color:HM.gray500,marginBottom:8}}>{p.beschrijving}</div>
-                  <div style={{display:"flex",flexWrap:"wrap",gap:4}}>
-                    {p.kernpunten.slice(0,3).map((k,i)=>(
-                      <div key={i} style={{fontSize:11,color:HM.green,background:HM.greenLight,padding:"2px 8px",borderRadius:4}}>✓ {k.substring(0,50)}{k.length>50?"…":""}</div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              <div style={{background:HM.greenLight,borderRadius:7,padding:"10px 14px",fontSize:12,color:HM.greenDark,marginBottom:14}}>
-                📚 Alle procedures staan volledig in de Bibliotheek-module. Je kan ze altijd raadplegen.
-              </div>
-              <Btn onClick={bevestig}>✅ Kernprocedures gelezen</Btn>
-            </div>
-          )}
-
-          {h.id==="toolbox" && (
-            <div>
-              <div style={{background:HM.gray50,borderRadius:8,padding:14,marginBottom:14,border:`1px solid ${HM.gray100}`}}>
-                <div style={{fontWeight:700,color:HM.gray900,marginBottom:8}}>🎬 Introductietoolbox — Veiligheid dag 1 (25 min)</div>
-                {["Risicobeoordeling en LMRA: even nadenken vóór je start",
-                  "PBM's voor onze site: wat, waar en wanneer verplicht",
-                  "Noodprocedures en evacuatieroutes Zwijndrecht",
-                  "Melden van incidenten en gevaarlijke situaties",
-                  "De 6 veiligheidsprocedures van Heidelberg Materials",
-                  "Wie contacteer je bij vragen over veiligheid?",
-                ].map((p,i)=><div key={i} style={{fontSize:13,color:HM.gray700,paddingBottom:5,borderBottom:i<5?`1px solid ${HM.gray100}`:"none"}}>{i+1}. {p}</div>)}
-                <div style={{background:HM.greenLight,borderRadius:6,padding:"9px 12px",marginTop:10,fontSize:12,color:HM.greenDark}}>
-                  ✅ In de volledige app: video + automatische voortgang + digitale handtekening.
-                </div>
-              </div>
-              <Btn onClick={bevestig}>✍ Toolbox gevolgd & ondertekend</Btn>
-            </div>
-          )}
-
-          {h.id==="quiz" && !quizDone && (
-            <div>
-              {QUIZ.map((q,i)=>(
-                <div key={i} style={{marginBottom:18}}>
-                  <div style={{fontSize:13,fontWeight:700,color:HM.gray900,marginBottom:8}}>{i+1}. {q.v}</div>
-                  <div style={{display:"flex",flexDirection:"column",gap:6}}>
-                    {q.opts.map((o,j)=>(
-                      <div key={j} onClick={()=>setQuizAntw(p=>({...p,[i]:j}))}
-                        style={{padding:"9px 13px",borderRadius:7,cursor:"pointer",fontSize:13,transition:"all .15s",background:quizAntw[i]===j?HM.greenLight:HM.gray50,border:`1.5px solid ${quizAntw[i]===j?HM.green:HM.gray300}`,color:quizAntw[i]===j?HM.greenDark:HM.gray700,fontWeight:quizAntw[i]===j?700:400}}>
-                        {["A","B","C","D"][j]}. {o}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              <Btn onClick={()=>setQuizDone(true)} disabled={Object.keys(quizAntw).length<QUIZ.length}>📊 Resultaat bekijken</Btn>
-            </div>
-          )}
-
-          {h.id==="quiz" && quizDone && (
-            <div style={{textAlign:"center",padding:"12px 0"}}>
-              <div style={{fontSize:48,marginBottom:10}}>{score>=4?"🎉":"📚"}</div>
-              <div style={{fontFamily:"'Source Serif 4',serif",fontSize:26,fontWeight:800,color:score>=4?HM.green:HM.amber,marginBottom:8}}>{score}/5 correct</div>
-              <div style={{fontSize:14,color:HM.gray500,marginBottom:20}}>
-                {score===5?"Uitstekend! Je kent de Heidelberg Materials veiligheidsregels perfect.":score>=3?"Goed resultaat! Je bent klaar om veilig te starten in Zwijndrecht.":"Lees de procedures in de Bibliotheek nog eens aandachtig."}
-              </div>
-              {score>=3
-                ? <Btn onClick={onComplete}>🚀 Onboarding voltooien & app openen</Btn>
-                : <Btn variant="ghost" onClick={()=>{setQuizDone(false);setQuizAntw({});}}>🔄 Quiz opnieuw proberen</Btn>}
-            </div>
-          )}
         </Card>
       </div>
     </div>
   );
 }
 
-// ─── DASHBOARD ─────────────────────────────────────────────────────────────────
-function Dashboard({ user, setTab }) {
-  const isLead = user.role==="leidinggevende"||user.role==="admin";
-  const verlopenTeam = TEAM_CERTIFICATEN.flatMap(m=>m.opleidingen.filter(o=>!o.ok)).length;
-  const mijnVerlopen = MIJN_OPL.filter(o=>o.status!=="ok").length;
-  const snelLinks = [
-    {ico:"🩺",lbl:"EHBO & Contacten", tab:"contacten"},
-    {ico:"🚨",lbl:"Noodplan",          tab:"noodplan"},
-    {ico:"📚",lbl:"Bibliotheek",       tab:"bibliotheek"},
-    {ico:"⚠️",lbl:"Incident melden",  tab:"incidenten"},
-  ];
-  return (
-    <div className="fu">
-      <SectionHead sub={`Welkom, ${user.name.split(" ")[0]} · ${SITE}`}>Dashboard</SectionHead>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10,marginBottom:22}}>
-        {[
-          {v:TOOLBOXEN_DATA.filter(t=>!t.gevolgd&&t.verplicht).length, l:"Toolboxen te volgen", c:TOOLBOXEN_DATA.filter(t=>!t.gevolgd&&t.verplicht).length>0?HM.red:HM.green, ico:"🎬"},
-          {v:MIJN_OPL.filter(o=>o.status==="ok").length,               l:"Mijn certs geldig",   c:HM.green,  ico:"✅"},
-          {v:mijnVerlopen,                                              l:"Mijn certs vervallen", c:mijnVerlopen>0?HM.amber:HM.green, ico:"⚠"},
-          {v:47,                                                        l:"Dagen zonder ongeval", c:"#1565C0", ico:"🛡"},
-        ].map(s=>(
-          <Card key={s.l} style={{borderLeft:`4px solid ${s.c}`}}>
-            <div style={{fontSize:11,color:HM.gray500,marginBottom:4}}>{s.ico} {s.l}</div>
-            <div style={{fontSize:28,fontWeight:800,color:s.c,fontFamily:"'Source Serif 4',serif"}}>{s.v}</div>
-          </Card>
-        ))}
-      </div>
-      <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>Snelle toegang</div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:8,marginBottom:22}}>
-        {snelLinks.map(({ico,lbl,tab})=>(
-          <Card key={lbl} className="rh" onClick={()=>setTab(tab)} style={{display:"flex",alignItems:"center",gap:12,padding:"13px 16px",cursor:"pointer"}}>
-            <div style={{width:34,height:34,borderRadius:8,background:HM.greenLight,display:"flex",alignItems:"center",justifyContent:"center",fontSize:17}}>{ico}</div>
-            <span style={{fontSize:13,fontWeight:600,color:HM.gray800}}>{lbl}</span>
-            <span style={{marginLeft:"auto",color:HM.gray300,fontSize:14}}>→</span>
-          </Card>
-        ))}
-      </div>
-      {isLead && (
-        <>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>Open incidenten</div>
-          <Card style={{marginBottom:16}}>
-            {MOCK_MELDINGEN.filter(m=>m.status!=="afgehandeld").map(m=>{
-              const t = INCIDENT_TYPES.find(x=>x.id===m.type);
-              return (
-                <div key={m.id} style={{display:"flex",gap:12,alignItems:"center",padding:"10px 0",borderBottom:`1px solid ${HM.gray100}`}}>
-                  <div style={{width:34,height:34,borderRadius:8,background:t.bg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:17,flexShrink:0}}>{t.ico}</div>
-                  <div style={{flex:1}}>
-                    <div style={{fontSize:13,fontWeight:600,color:HM.gray900}}>{m.titel}</div>
-                    <div style={{fontSize:11,color:HM.gray500}}>{m.datum} · {m.locatie}</div>
-                  </div>
-                  <Tag label={m.status==="onderzoek"?"In onderzoek":"Gemeld"} color={m.status==="onderzoek"?HM.blue:HM.amber}/>
-                </div>
-              );
-            })}
-          </Card>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>Team — vervallende certificaten ({verlopenTeam} stuks)</div>
+// ─── MODULE: PLOEGVERSLAGEN ──────────────────────────────────
+function ModPloeg() {
+  const [view, setView] = useState('list');
+  const [sel, setSel] = useState(null);
+
+  if (view === 'detail' && sel) {
+    const v = D.ploegverslagen.find(x=>x.id===sel);
+    return (
+      <div>
+        <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:24 }}>
+          <Btn onClick={()=>setView('list')} ghost>← Terug</Btn>
+          <h2 style={{ fontSize:20, fontWeight:700, color:C.txt }}>Ploegverslag — {v.ploeg} {v.datum}</h2>
+        </div>
+        <div style={{ display:'grid', gridTemplateColumns:'1.5fr 1fr', gap:20 }}>
           <Card>
-            {TEAM_CERTIFICATEN.map(m=>{
-              const nok = m.opleidingen.filter(o=>!o.ok);
-              if(!nok.length) return null;
-              return (
-                <div key={m.id} style={{marginBottom:10,paddingBottom:10,borderBottom:`1px solid ${HM.gray100}`}}>
-                  <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:5}}>
-                    <Av i={m.avatar} s={26} c={HM.amber}/>
-                    <span style={{fontSize:13,fontWeight:700,color:HM.gray900}}>{m.naam}</span>
-                    <span style={{fontSize:11,color:HM.gray500}}>— {m.functie}</span>
+            <div style={{ fontSize:14, fontWeight:700, color:C.txt, marginBottom:12 }}>Verslag</div>
+            <p style={{ fontSize:14, color:C.dim, lineHeight:1.7 }}>{v.tekst}</p>
+          </Card>
+          <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+            <Card style={{ padding:16 }}>
+              <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                {[['Ploegbaas',v.baas],['Afdeling',v.afd],['Datum',v.datum],['Shift',v.ploeg]].map(([k,val])=>(
+                  <div key={k} style={{ display:'flex', justifyContent:'space-between', fontSize:13 }}>
+                    <span style={{ color:C.dim }}>{k}</span><span style={{ color:C.txt, fontWeight:500 }}>{val}</span>
                   </div>
-                  {nok.map(o=><div key={o.naam} style={{marginLeft:34,fontSize:12,color:HM.red,marginBottom:2}}>⚠ {o.naam} — vervallen op {o.verval}</div>)}
+                ))}
+                <div style={{ display:'flex', justifyContent:'space-between', fontSize:13 }}>
+                  <span style={{ color:C.dim }}>Status</span>{statBdg(v.status)}
                 </div>
-              );
-            })}
-          </Card>
-        </>
-      )}
-    </div>
-  );
-}
-
-// ─── BIBLIOTHEEK ──────────────────────────────────────────────────────────────
-function Bibliotheek() {
-  const [actieveCat,setActieveCat]=useState("Alles");
-  const [zoek,setZoek]=useState("");
-  const [geselecteerd,setGeselecteerd]=useState(null);
-  const CATS = ["Alles","Procedures","Handleidingen","VIK","WIK"];
-  const CAT_ICONS = {"Procedures":"📋","Handleidingen":"📖","VIK":"🛡","WIK":"🔧"};
-
-  const gefilterd = BIBLIOTHEEK.filter(d=>{
-    if(actieveCat!=="Alles"&&d.cat!==actieveCat) return false;
-    if(zoek&&!d.titel.toLowerCase().includes(zoek.toLowerCase())&&!d.tags.some(t=>t.toLowerCase().includes(zoek.toLowerCase()))) return false;
-    return true;
-  });
-
-  if(geselecteerd) {
-    const d = BIBLIOTHEEK.find(x=>x.id===geselecteerd);
-    return (
-      <div className="fu">
-        <button onClick={()=>setGeselecteerd(null)} style={{background:"transparent",border:`1px solid ${HM.gray300}`,color:HM.gray700,padding:"7px 13px",borderRadius:7,cursor:"pointer",fontSize:13,fontFamily:"inherit",marginBottom:20}}>← Terug naar bibliotheek</button>
-        <Card>
-          <div style={{display:"flex",gap:14,alignItems:"flex-start",marginBottom:18,paddingBottom:16,borderBottom:`1px solid ${HM.gray100}`}}>
-            <div style={{width:52,height:52,borderRadius:10,background:HM.greenLight,display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,flexShrink:0}}>{CAT_ICONS[d.cat]}</div>
-            <div style={{flex:1}}>
-              <Tag label={d.cat}/>
-              <div style={{fontFamily:"'Source Serif 4',serif",fontSize:17,fontWeight:800,color:HM.gray900,marginTop:6,marginBottom:4}}>{d.titel}</div>
-              <div style={{display:"flex",gap:10,fontSize:12,color:HM.gray500,flexWrap:"wrap"}}>
-                <span>Versie: <strong>{d.versie}</strong></span>
-                <span>Datum: <strong>{d.datum}</strong></span>
-                <span>Auteur: <strong>{d.auteur}</strong></span>
-              </div>
-            </div>
-          </div>
-          <div style={{fontSize:14,color:HM.gray700,lineHeight:1.7,marginBottom:16}}>{d.beschrijving}</div>
-          <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:16}}>{d.tags.map(t=><Tag key={t} label={t} color={HM.blue}/>)}</div>
-
-          {d.kernpunten && (
-            <div style={{marginBottom:16}}>
-              <div style={{fontSize:12,fontWeight:700,color:HM.gray500,textTransform:"uppercase",letterSpacing:".08em",marginBottom:10}}>Kernpunten</div>
-              {d.kernpunten.map((k,i)=>(
-                <div key={i} style={{display:"flex",gap:10,padding:"7px 0",borderBottom:`1px solid ${HM.gray100}`,fontSize:13,color:HM.gray700}}>
-                  <span style={{color:HM.green,fontWeight:700,flexShrink:0}}>✓</span>{k}
+                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', fontSize:13 }}>
+                  <span style={{ color:C.dim }}>Tags</span>
+                  <div style={{ display:'flex', gap:4 }}>{v.tags.map(t=>tagChip(t))}</div>
                 </div>
-              ))}
-            </div>
-          )}
-
-          {d.verboden && (
-            <div style={{background:HM.redLight,borderRadius:8,padding:14,marginBottom:16,border:`1px solid ${HM.red}33`}}>
-              <div style={{fontSize:12,fontWeight:700,color:HM.red,textTransform:"uppercase",letterSpacing:".08em",marginBottom:8}}>🚫 Verboden handelingen</div>
-              {d.verboden.map((v,i)=>(
-                <div key={i} style={{fontSize:13,color:HM.red,padding:"4px 0",borderBottom:i<d.verboden.length-1?`1px solid ${HM.red}22`:"none"}}>✗ {v}</div>
-              ))}
-            </div>
-          )}
-
-          {d.pbm && (
-            <div style={{background:HM.greenLight,borderRadius:8,padding:14,border:`1px solid ${HM.green}33`}}>
-              <div style={{fontSize:12,fontWeight:700,color:HM.greenDark,textTransform:"uppercase",letterSpacing:".08em",marginBottom:8}}>🦺 Verplichte PBM's</div>
-              <div style={{display:"flex",flexWrap:"wrap",gap:6}}>{d.pbm.map(p=><Tag key={p} label={p} color={HM.greenDark}/>)}</div>
-            </div>
-          )}
-        </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="fu">
-      <SectionHead sub={`${BIBLIOTHEEK.length} officiële Heidelberg Materials documenten`}>Documentenbibliotheek</SectionHead>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:8,marginBottom:20}}>
-        {CATS.filter(c=>c!=="Alles").map(c=>(
-          <Card key={c} className="rh" onClick={()=>setActieveCat(actieveCat===c?"Alles":c)} style={{padding:"12px 16px",borderLeft:`4px solid ${actieveCat===c?HM.green:HM.gray300}`,background:actieveCat===c?HM.greenLight:HM.white}}>
-            <div style={{display:"flex",alignItems:"center",gap:10}}>
-              <span style={{fontSize:20}}>{CAT_ICONS[c]}</span>
-              <div>
-                <div style={{fontSize:13,fontWeight:700,color:actieveCat===c?HM.greenDark:HM.gray900}}>{c}</div>
-                <div style={{fontSize:11,color:HM.gray500}}>{BIBLIOTHEEK.filter(d=>d.cat===c).length} documenten</div>
               </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-      <div style={{position:"relative",marginBottom:16}}>
-        <span style={{position:"absolute",left:13,top:"50%",transform:"translateY(-50%)",color:HM.gray400,fontSize:14}}>🔍</span>
-        <input value={zoek} onChange={e=>setZoek(e.target.value)} placeholder="Zoek op titel of trefwoord…" style={{width:"100%",border:`1.5px solid ${HM.gray300}`,borderRadius:8,padding:"10px 12px 10px 36px",color:HM.gray900,fontSize:13}}/>
-      </div>
-      <div style={{display:"flex",flexDirection:"column",gap:7}}>
-        {gefilterd.length===0 && <div style={{textAlign:"center",padding:28,color:HM.gray500}}>Geen documenten gevonden.</div>}
-        {gefilterd.map(d=>(
-          <Card key={d.id} className="rh" onClick={()=>setGeselecteerd(d.id)} style={{padding:"13px 16px"}}>
-            <div style={{display:"flex",gap:12,alignItems:"flex-start"}}>
-              <div style={{width:38,height:38,borderRadius:8,background:HM.greenLight,display:"flex",alignItems:"center",justifyContent:"center",fontSize:19,flexShrink:0}}>{CAT_ICONS[d.cat]}</div>
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:3}}>
-                  <div style={{fontSize:14,fontWeight:600,color:HM.gray900,flex:1}}>{d.titel}</div>
-                  <Tag label={d.cat}/>
-                </div>
-                <div style={{fontSize:11,color:HM.gray500,marginBottom:5}}>{d.versie} · {d.datum} · {d.auteur}</div>
-                <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>{d.tags.slice(0,4).map(t=><Tag key={t} label={t} color={HM.blue}/>)}</div>
+            </Card>
+            {v.tags.includes('onderhoud') && (
+              <div style={{ background:C.purBg, border:`1px solid ${C.pur}33`, borderRadius:8, padding:14, fontSize:13, color:C.pur }}>
+                ⚙️ Auto-doorstroom actief → Actielijst Onderhoud + mail verstuurd
               </div>
-              <span style={{color:HM.gray300,fontSize:14,flexShrink:0}}>→</span>
-            </div>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── TOOLBOXEN ─────────────────────────────────────────────────────────────────
-function Toolboxen() {
-  const [toolboxen,setToolboxen]=useState(TOOLBOXEN_DATA);
-  const [actief,setActief]=useState(null);
-  const [signing,setSigning]=useState(false);
-  const [signNaam,setSignNaam]=useState("");
-
-  const teken = (id) => {
-    setToolboxen(p=>p.map(t=>t.id===id?{...t,gevolgd:true,datum:new Date().toLocaleDateString("nl-BE")}:t));
-    setSigning(false); setActief(null); setSignNaam("");
-  };
-
-  if(actief) {
-    const t = toolboxen.find(x=>x.id===actief);
-    const proc = t.procedureId ? BIBLIOTHEEK.find(p=>p.id===t.procedureId) : null;
-    return (
-      <div className="fu">
-        <button onClick={()=>setActief(null)} style={{background:"transparent",border:`1px solid ${HM.gray300}`,color:HM.gray700,padding:"7px 13px",borderRadius:7,cursor:"pointer",fontSize:13,fontFamily:"inherit",marginBottom:20}}>← Terug</button>
-        <SectionHead>{t.titel}</SectionHead>
-        <Card>
-          <div style={{display:"flex",gap:7,marginBottom:14,flexWrap:"wrap"}}>
-            <Tag label={t.cat}/><Tag label={t.duur} color={HM.gray500}/>{t.verplicht&&<Tag label="Verplicht" color={HM.red}/>}
+            )}
+            {(v.tags.includes('veiligheid')||v.tags.includes('EHBO')) && (
+              <div style={{ background:C.redBg, border:`1px solid ${C.red}33`, borderRadius:8, padding:14, fontSize:13, color:C.red }}>
+                ⚠️ Auto-doorstroom actief → Veiligheidsmelding aangemaakt
+              </div>
+            )}
           </div>
-          <div style={{background:HM.gray50,borderRadius:8,padding:14,marginBottom:14,border:`1px solid ${HM.gray100}`}}>
-            <div style={{fontWeight:700,color:HM.gray900,marginBottom:10}}>🎬 Inhoud van deze toolbox ({t.duur})</div>
-            {t.inhoud.map((item,i)=>(
-              <div key={i} style={{fontSize:13,color:HM.gray700,padding:"7px 0",borderBottom:i<t.inhoud.length-1?`1px solid ${HM.gray100}`:"none",display:"flex",gap:8}}>
-                <span style={{color:HM.green,fontWeight:700,flexShrink:0}}>{i+1}.</span>{item}
-              </div>
-            ))}
-            <div style={{marginTop:12,padding:"9px 12px",background:HM.greenLight,borderRadius:6,color:HM.greenDark,fontSize:12}}>
-              🎬 In de volledige app: video + automatische voortgang bijhouden + digitale handtekening vereist.
-            </div>
-          </div>
-
-          {proc && (
-            <div style={{background:"#EEF4FF",borderRadius:8,padding:"10px 14px",marginBottom:14,border:"1px solid #1565C044"}}>
-              <div style={{fontSize:12,fontWeight:700,color:HM.blue,marginBottom:2}}>📋 Gebaseerd op officiële Heidelberg Materials procedure</div>
-              <div style={{fontSize:13,color:HM.blue}}>{proc.titel} — {proc.versie} ({proc.datum})</div>
-            </div>
-          )}
-
-          {!t.gevolgd && !signing && <Btn onClick={()=>setSigning(true)}>✍ Toolbox ondertekenen</Btn>}
-          {t.gevolgd && <div style={{color:HM.green,fontWeight:700,fontSize:14}}>✅ Gevolgd en ondertekend op {t.datum}</div>}
-          {signing && (
-            <div style={{marginTop:14,borderTop:`1px solid ${HM.gray100}`,paddingTop:14}}>
-              <div style={{fontSize:13,color:HM.gray500,marginBottom:8}}>Typ je volledige naam als digitale handtekening om te bevestigen dat je deze toolbox volledig hebt gevolgd:</div>
-              <input value={signNaam} onChange={e=>setSignNaam(e.target.value)} placeholder="Volledige naam"
-                style={{width:"100%",border:`1.5px solid ${HM.gray300}`,borderRadius:7,padding:"10px 13px",color:HM.gray900,fontSize:13,marginBottom:10}}/>
-              <div style={{display:"flex",gap:8}}>
-                <Btn onClick={()=>teken(t.id)} disabled={signNaam.trim().length<3}>✅ Bevestigen</Btn>
-                <Btn variant="ghost" onClick={()=>setSigning(false)}>Annuleren</Btn>
-              </div>
-            </div>
-          )}
-        </Card>
-      </div>
-    );
-  }
-
-  const groepen = [
-    ["⚠ Verplicht — te volgen", toolboxen.filter(t=>t.verplicht&&!t.gevolgd), HM.red],
-    ["✅ Gevolgd",               toolboxen.filter(t=>t.gevolgd),              HM.green],
-  ];
-
-  return (
-    <div className="fu">
-      <SectionHead sub={`${toolboxen.filter(t=>t.gevolgd).length}/${toolboxen.length} gevolgd · Gebaseerd op officiële Heidelberg Materials procedures`}>Toolboxen</SectionHead>
-      {toolboxen.filter(t=>t.verplicht&&!t.gevolgd).length>0 && (
-        <div style={{background:HM.redLight,border:`1px solid ${HM.red}33`,borderRadius:9,padding:"11px 14px",marginBottom:16,fontSize:13,color:HM.red}}>
-          ⚠ Je hebt nog <strong>{toolboxen.filter(t=>t.verplicht&&!t.gevolgd).length} verplichte toolbox(en)</strong> te volgen.
         </div>
-      )}
-      {groepen.map(([tit,lijst,klr])=> lijst.length>0 && (
-        <div key={tit} style={{marginBottom:20}}>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:8}}>{tit}</div>
-          {lijst.map(t=>(
-            <Card key={t.id} className="rh" onClick={()=>setActief(t.id)} style={{marginBottom:7,display:"flex",justifyContent:"space-between",alignItems:"center",padding:"13px 16px"}}>
-              <div>
-                <div style={{fontSize:14,fontWeight:600,color:HM.gray900,marginBottom:4}}>{t.titel}</div>
-                <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-                  <Tag label={t.cat}/><Tag label={t.duur} color={HM.gray500}/>
-                  {t.datum && <span style={{fontSize:11,color:HM.green,fontWeight:600}}>✓ {t.datum}</span>}
-                </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <HDR title="Ploegverslagen" sub="Alle shifts — automatische doorstroom naar actielijst & preventie" action={<Btn primary>+ Nieuw verslag</Btn>} />
+      <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+        {D.ploegverslagen.map(v => (
+          <div key={v.id} onClick={()=>{setSel(v.id);setView('detail');}} style={{ background:C.card, border:`1px solid ${C.bdr}`, borderRadius:10, padding:18, cursor:'pointer', transition:'all .15s', display:'flex', alignItems:'flex-start', gap:16 }}
+            onMouseEnter={e=>{ e.currentTarget.style.background=C.cardH; e.currentTarget.style.borderColor=C.acc+'44'; }}
+            onMouseLeave={e=>{ e.currentTarget.style.background=C.card; e.currentTarget.style.borderColor=C.bdr; }}>
+            <div style={{ width:46, height:46, borderRadius:10, background:C.panel, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <span style={{ fontSize:11, color:C.dim, fontFamily:C.M }}>{v.datum.split('/').slice(0,2).join('/')}</span>
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
+                <span style={{ fontSize:14, fontWeight:600, color:C.txt }}>{v.ploeg} — {v.afd}</span>
+                {statBdg(v.status)}
               </div>
-              <span style={{color:klr,fontSize:18}}>{t.gevolgd?"✅":t.verplicht?"⚠":"→"}</span>
+              <div style={{ fontSize:12, color:C.dim, marginBottom:6 }}>Ploegbaas: {v.baas}</div>
+              <div style={{ fontSize:13, color:C.dim, marginBottom:8 }}>{v.tekst.slice(0,100)}…</div>
+              <div style={{ display:'flex', gap:4 }}>{v.tags.map(t=>tagChip(t))}</div>
+            </div>
+            <span style={{ color:C.dim, fontSize:18 }}>›</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── MODULE: ACTIELIJST ──────────────────────────────────────
+function ModActie() {
+  const [filter, setFilter] = useState('Alle');
+  const filters = ['Alle','Nieuw','In behandeling','Afgerond'];
+  const filtered = filter === 'Alle' ? D.actielijst : D.actielijst.filter(a=>a.status===filter);
+
+  return (
+    <div>
+      <HDR title="Actielijst Onderhoud" sub="Opvolging van alle onderhoudstaken en gevonden problemen" action={<Btn primary>+ Nieuwe actie</Btn>} />
+      <div style={{ display:'flex', gap:8, marginBottom:20 }}>
+        {filters.map(f => <Btn key={f} sm onClick={()=>setFilter(f)} primary={filter===f}>{f}</Btn>)}
+      </div>
+      <Tbl
+        cols={['#','Omschrijving','Machine','Prioriteit','Toegewezen','Deadline','Status','Bron']}
+        rows={filtered.map(a => [
+          <span style={{ color:C.dim, fontFamily:C.M, fontSize:12 }}>#{a.id}</span>,
+          <span style={{ color:C.txt, fontWeight:500 }}>{a.omschr}</span>,
+          <span style={{ color:C.dim }}>{a.machine}</span>,
+          prioBdg(a.prio),
+          <span style={{ color:C.txt }}>{a.aan}</span>,
+          <span style={{ color:C.dim, fontFamily:C.M, fontSize:12 }}>{a.dl}</span>,
+          statBdg(a.status),
+          <span style={{ color:C.dim, fontSize:12 }}>{a.bron}</span>,
+        ])}
+      />
+    </div>
+  );
+}
+
+// ─── NOODPLAN DATA ───────────────────────────────────────────
+const EHBO = [
+  { naam:'Charai Abdel-hak',    afd:'Productie',         gsm:'' },
+  { naam:'Bouzambou Abid',      afd:'Productie',         gsm:'+32 468 31 35 55' },
+  { naam:'Verbraecken Bert',    afd:'Hoofdbureau',       gsm:'+32 491 86 66 77' },
+  { naam:'Audin Dominique',     afd:'Productie',         gsm:'' },
+  { naam:'Vernimmen Dries',     afd:'Hoofdbureau',       gsm:'' },
+  { naam:'Vermeulen Franky',    afd:'Atelier/Onderhoud', gsm:'' },
+  { naam:'Rotthier Gert',       afd:'Hoofdbureau',       gsm:'' },
+  { naam:'De Keersmaeker Guido',afd:'Zeefgebouw',        gsm:'' },
+  { naam:'Hooftman Irmgart',    afd:'Hoofdbureau',       gsm:'' },
+  { naam:'De Keersmaeker Jean-Pierre',afd:'Productie',   gsm:'' },
+  { naam:'De Grave Jurgen',     afd:'Atelier/Onderhoud', gsm:'' },
+  { naam:'Vercauteren Kenny',   afd:'Productie',         gsm:'' },
+  { naam:'Tondeleir Kovan',     afd:'Productie',         gsm:'' },
+  { naam:'Smet Lucien',         afd:'Zeefgebouw',        gsm:'' },
+  { naam:'De Wilde Mario',      afd:'Zeefgebouw',        gsm:'' },
+  { naam:'Vervynckt Nele',      afd:'Labo',              gsm:'+32 498 93 78 59' },
+  { naam:'Brodelet Nickolay',   afd:'Zeefgebouw',        gsm:'' },
+  { naam:'Paternoster Stef',    afd:'Opzak/Oud magazijn',gsm:'' },
+];
+
+const EVACUATIE = [
+  { zone:'Loods 1',       hoofd:'Werner Bolsens',   gsmH:'+32 474 69 38 87', reserve:'—',                   gsmR:'' },
+  { zone:'Productie',     hoofd:'Bouzambou Abid',   gsmH:'+32 468 31 35 55', reserve:'Ploegbaas (na ktu)',   gsmR:'+32 473 77 99 86' },
+  { zone:'Zeefgebouw',    hoofd:'Pauwel Vergauwen', gsmH:'+32 473 63 30 06', reserve:'Guido De Keersmaecker',gsmR:'+32 473 63 30 06' },
+  { zone:'Labo',          hoofd:'Nele Vervynckt',   gsmH:'+32 498 93 78 59', reserve:'?',                   gsmR:'' },
+  { zone:'Groeve',        hoofd:'Mario De Jonghe',  gsmH:'+32 492 76 18 88', reserve:'Filip Van Landeghem',  gsmR:'' },
+  { zone:'Oude Werkhuis', hoofd:'Tom Marcelis',     gsmH:'+32 498 90 19 84', reserve:'Stef Paternoster',     gsmR:'' },
+];
+
+const CMT = [
+  { functie:'Managing Director H2O Group',  naam:'Kurt Vernimmen',  gsm:'+32 475 68 98 51', vervanger:'—',               gsmV:'' },
+  { functie:'Plant Manager',                naam:'Johny Bultheel',  gsm:'+32 475 69 01 43', vervanger:'—',               gsmV:'' },
+  { functie:'Operations Manager',           naam:'Abid Bouzambou',  gsm:'+32 361 43 702',   vervanger:'—',               gsmV:'' },
+  { functie:'Manager Preventie/Kwaliteit',  naam:'Cindy De Koster', gsm:'+32 478 88 12 69', vervanger:'Bert Verbraecken',gsmV:'+32 491 86 66 77' },
+  { functie:'Directeur Strategie',          naam:'Georgy Eggermont',gsm:'+32 475 79 39 56', vervanger:'—',               gsmV:'' },
+];
+
+const NOODNUMMERS_INT = [
+  { label:'Intern noodnummer',            nr:'03/250.15.15',   note:'Receptie — altijd bereikbaar' },
+  { label:'Meldkamer productie',          nr:'0497/51.50.95',  note:'Voor productiegebieden' },
+  { label:'Ploegbaas (buiten ktu)',       nr:'0473/77.99.86',  note:'Buiten kantooruren' },
+  { label:'Johny Bultheel (Plant Mgr)',   nr:'+32 475 690 143',note:'Teams: +32 32501504' },
+  { label:'Cindy De Koster (Preventie)',  nr:'+32 478 881 269',note:'Teams: +32 36143817' },
+  { label:'Bert Verbraecken (Preventie)', nr:'+32 491 866 677',note:'Teams: +32 36143704' },
+  { label:'Werner Bolsens (Onderhoud)',   nr:'+32 474 693 887',note:'Maintenance Manager' },
+  { label:'Steven Van Kersschaver',       nr:'+32 361 437 31', note:'Elektrisch onderhoud' },
+];
+
+const NOODNUMMERS_EXT = [
+  { cat:'Algemeen',           label:'Hulpdiensten (brandweer/ambulance)',nr:'112 / 100' },
+  { cat:'Algemeen',           label:'Politie',                           nr:'101' },
+  { cat:'Algemeen',           label:'Anti-gifcentrum',                   nr:'070/245.245' },
+  { cat:'Algemeen',           label:'Brandwondencentrum',                nr:'09/332.34.90' },
+  { cat:'Brandweer',          label:'Brandweer Zone Waasland',           nr:'03 777 71 72' },
+  { cat:'Ziekenhuis',         label:'GZA Sint-Augustinus',               nr:'03 443 30 11' },
+  { cat:'Ziekenhuis',         label:'GZA Sint-Vincentius',               nr:'03 285 20 00' },
+  { cat:'Ziekenhuis',         label:'AZ Nikolaas',                       nr:'03 760 60 60' },
+  { cat:'Preventie',          label:'IDEWE (ext. preventiedienst)',       nr:'03 218 83 83' },
+  { cat:'Milieu',             label:'Milieu-inspectie Antwerpen',         nr:'03/224.64.25' },
+  { cat:'Nutsbedrijven',      label:'Eneco België (elektriciteit)',       nr:'078 156 262' },
+  { cat:'Nutsbedrijven',      label:'Essent Belgium (gas)',               nr:'078 15 79 79' },
+];
+
+// ─── MODULE: VEILIGHEID ──────────────────────────────────────
+function ModVeil() {
+  const [tab, setTab] = useState('meldingen');
+  return (
+    <div>
+      <HDR title="Veiligheid & Preventie" sub="Meldingen, EHBO, bijna-incidenten en opvolging" action={<><Btn ghost sm>📄 Word-rapport</Btn><Btn primary>+ Nieuwe melding</Btn></>} />
+      <Tabs items={[{id:'meldingen',label:'Meldingen'},{id:'keuringen',label:'Keuringen'},{id:'ehbo',label:'EHBO & Evacuatie'},{id:'noodplan',label:'CMT'},{id:'nummers',label:'Telefoonnummers'}]} active={tab} onChange={setTab} />
+
+      {tab === 'meldingen' && (
+        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+          {D.veiligheid.map(v => (
+            <Card key={v.id} style={{ display:'flex', gap:16, alignItems:'flex-start' }}>
+              <div style={{ flex:1 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8, flexWrap:'wrap' }}>
+                  {typeBdg(v.type)}{ernstBdg(v.ernst)}{statBdg(v.status)}
+                  <span style={{ fontSize:12, color:C.dim, marginLeft:'auto', fontFamily:C.M }}>{v.datum}</span>
+                </div>
+                <div style={{ fontSize:13, fontWeight:600, color:C.txt, marginBottom:4 }}>{v.loc}</div>
+                <p style={{ fontSize:13, color:C.dim, lineHeight:1.6 }}>{v.descr}</p>
+                <div style={{ marginTop:8, fontSize:12, color:C.dim }}>Gemeld door: <span style={{ color:C.txt }}>{v.melder}</span></div>
+              </div>
             </Card>
           ))}
         </div>
-      ))}
-    </div>
-  );
-}
+      )}
 
-// ─── OPLEIDINGEN (rol-gebaseerd) ──────────────────────────────────────────────
-function Opleidingen({ user }) {
-  const isLead = user.role==="leidinggevende"||user.role==="admin";
-  const [geselecteerd,setGeselecteerd]=useState(null);
-  const klr = s=>({ok:HM.green,binnenkort:HM.amber,verlopen:HM.red}[s]);
-  const lbl = s=>({ok:"Geldig",binnenkort:"Binnenkort",verlopen:"Verlopen"}[s]);
+      {tab === 'keuringen' && (
+        <Tbl
+          cols={['Arbeidsmiddel','Type keuring','Keurder','Vervaldatum','Status']}
+          rows={D.keuringen.map(k=>[
+            <span style={{color:C.txt,fontWeight:500}}>{k.middel}</span>,
+            k.type,
+            <span style={{color:C.dim}}>{k.keurder}</span>,
+            <span style={{color:C.dim,fontFamily:C.M,fontSize:12}}>{k.verval}</span>,
+            statBdg(k.status),
+          ])}
+        />
+      )}
 
-  return (
-    <div className="fu">
-      <SectionHead sub={isLead?"Jouw certificaten en overzicht van je team":"Jouw persoonlijk certificatenoverzicht"}>
-        {isLead?"Opleidingen & Certificaten":"Mijn Opleidingen"}
-      </SectionHead>
+      {tab === 'ehbo' && (
+        <div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20,marginBottom:24}}>
+            <div>
+              <div style={{fontSize:13,fontWeight:700,color:C.acc,marginBottom:12,textTransform:'uppercase',letterSpacing:'.06em'}}>EHBO-Hulpverleners — {EHBO.length} personen</div>
+              <div style={{display:'flex',flexDirection:'column',gap:6}}>
+                {EHBO.map((e,i)=>(
+                  <div key={i} style={{background:C.card,border:`1px solid ${C.bdr}`,borderRadius:8,padding:'10px 14px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                    <div>
+                      <div style={{fontSize:13,fontWeight:600,color:C.txt}}>{e.naam}</div>
+                      <div style={{fontSize:11,color:C.dim}}>{e.afd}</div>
+                    </div>
+                    {e.gsm ? <span style={{fontSize:11,fontFamily:C.M,color:C.grn}}>{e.gsm}</span> : <span style={{fontSize:11,color:C.mut}}>—</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div style={{fontSize:13,fontWeight:700,color:C.blue,marginBottom:12,textTransform:'uppercase',letterSpacing:'.06em'}}>Evacuatieverantwoordelijken — Argex</div>
+              <div style={{display:'flex',flexDirection:'column',gap:8}}>
+                {EVACUATIE.map((e,i)=>(
+                  <Card key={i}>
+                    <div style={{fontSize:12,fontWeight:700,color:C.yel,marginBottom:6}}>{e.zone}</div>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:3}}>
+                      <span style={{fontSize:12,color:C.txt}}>{e.hoofd}</span>
+                      <span style={{fontSize:11,fontFamily:C.M,color:C.grn}}>{e.gsmH}</span>
+                    </div>
+                    {e.reserve !== '—' && (
+                      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                        <span style={{fontSize:11,color:C.dim}}>Reserve: {e.reserve}</span>
+                        <span style={{fontSize:11,fontFamily:C.M,color:C.dim}}>{e.gsmR}</span>
+                      </div>
+                    )}
+                  </Card>
+                ))}
+                <Card style={{background:C.redBg,border:`1px solid ${C.red}44`}}>
+                  <div style={{fontSize:12,fontWeight:700,color:C.red,marginBottom:4}}>🚒 Opwachten brandweer</div>
+                  <div style={{fontSize:13,color:C.txt,fontWeight:600}}>Nicolas Snoeck</div>
+                  <div style={{fontSize:11,fontFamily:C.M,color:C.grn}}>+32 486 02 02 33</div>
+                </Card>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
-      {/* MIJN EIGEN CERTS — voor iedereen */}
-      <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>
-        {isLead?"Mijn eigen certificaten":"Mijn certificaten"}
-      </div>
-      <div style={{display:"flex",gap:8,marginBottom:14}}>
-        {["ok","binnenkort","verlopen"].map(s=>(
-          <Card key={s} style={{flex:1,textAlign:"center",borderTop:`3px solid ${klr(s)}`}}>
-            <div style={{fontSize:22,fontWeight:800,color:klr(s),fontFamily:"'Source Serif 4',serif"}}>{MIJN_OPL.filter(o=>o.status===s).length}</div>
-            <div style={{fontSize:11,color:HM.gray500}}>{lbl(s)}</div>
+      {tab === 'noodplan' && (
+        <div>
+          <Card style={{background:C.redBg,border:`1px solid ${C.red}44`,marginBottom:20}}>
+            <div style={{fontSize:13,fontWeight:700,color:C.red,marginBottom:4}}>🚨 Crisis Management Team — Argex</div>
+            <p style={{fontSize:12,color:C.dim,lineHeight:1.5}}>Samenstelling kan variëren afhankelijk van locatie incident, getroffen bedrijfsonderdeel en beschikbaarheid. Crisislokaal: Riverside.</p>
           </Card>
-        ))}
-      </div>
-      {MIJN_OPL.map(o=>(
-        <Card key={o.naam} style={{marginBottom:7,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <Tbl
+            cols={['Functie','Naam','GSM','Vervanger','GSM Vervanger']}
+            rows={CMT.map(c=>[
+              <span style={{color:C.dim,fontSize:12}}>{c.functie}</span>,
+              <span style={{color:C.txt,fontWeight:600}}>{c.naam}</span>,
+              <span style={{color:C.grn,fontFamily:C.M,fontSize:12}}>{c.gsm}</span>,
+              <span style={{color:c.vervanger!=='—'?C.txt:C.mut}}>{c.vervanger}</span>,
+              <span style={{color:C.dim,fontFamily:C.M,fontSize:12}}>{c.gsmV}</span>,
+            ])}
+          />
+          <div style={{marginTop:20}}>
+            <div style={{fontSize:13,fontWeight:700,color:C.acc,marginBottom:12}}>📋 CMT Checklists (F-NP-007)</div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
+              {[
+                {rol:'Voorzitter (MD)',taken:['Leiding over CMT','Evacuatie buurtbedrijven','Communicatie overheidsdiensten','Persverklaring opstellen']},
+                {rol:'Plant Manager',taken:['Coördinatie interventieleider','Beslissingen doorgeven','Situatie opvolgen whiteboard']},
+                {rol:'HR Manager',taken:['Medewerkersgegevens beschikbaar','Opvolging verzamelplaats','Familie slachtoffers verwittigen','Ziekenhuisinformatie bijhouden']},
+              ].map((b,i)=>(
+                <Card key={i}>
+                  <div style={{fontSize:12,fontWeight:700,color:C.acc,marginBottom:8}}>{b.rol}</div>
+                  {b.taken.map((t,j)=>(
+                    <div key={j} style={{display:'flex',gap:8,marginBottom:5}}>
+                      <span style={{color:C.mut,fontSize:14}}>☐</span>
+                      <span style={{fontSize:12,color:C.dim,lineHeight:1.5}}>{t}</span>
+                    </div>
+                  ))}
+                </Card>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'nummers' && (
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20}}>
           <div>
-            <div style={{fontSize:14,fontWeight:600,color:HM.gray900,marginBottom:3}}>{o.naam}</div>
-            <div style={{fontSize:12,color:HM.gray500}}>Behaald: {o.datum} · Geldig tot: <span style={{color:klr(o.status),fontWeight:700}}>{o.verval}</span></div>
-          </div>
-          <Tag label={lbl(o.status)} color={klr(o.status)}/>
-        </Card>
-      ))}
-      <Card style={{background:HM.greenLight,border:`1px solid ${HM.green}33`,marginBottom:22}}>
-        <div style={{fontSize:12,color:HM.greenDark}}>💡 Verlopen certificaat? Meld dit aan je leidinggevende voor herinschrijving.</div>
-      </Card>
-
-      {/* TEAM CERTS — enkel voor leidinggevende en admin */}
-      {isLead && (
-        <>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>
-            Certificaten van mijn team ({TEAM_CERTIFICATEN.length} medewerkers)
-          </div>
-          {TEAM_CERTIFICATEN.map(m=>(
-            <Card key={m.id} className="rh" onClick={()=>setGeselecteerd(geselecteerd===m.id?null:m.id)} style={{marginBottom:8}}>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:geselecteerd===m.id?12:0}}>
-                <div style={{display:"flex",gap:12,alignItems:"center"}}>
-                  <Av i={m.avatar} s={40} c={m.opleidingen.some(o=>!o.ok)?HM.amber:HM.green}/>
-                  <div>
-                    <div style={{fontSize:14,fontWeight:600,color:HM.gray900}}>{m.name}</div>
-                    <div style={{fontSize:12,color:HM.gray500}}>{m.functie} · {m.afdeling}</div>
-                  </div>
+            <div style={{fontSize:13,fontWeight:700,color:C.acc,marginBottom:12,textTransform:'uppercase',letterSpacing:'.06em'}}>Interne nummers Argex</div>
+            {NOODNUMMERS_INT.map((n,i)=>(
+              <div key={i} style={{background:C.card,border:`1px solid ${C.bdr}`,borderRadius:8,padding:'10px 14px',marginBottom:6,display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
+                <div>
+                  <div style={{fontSize:12,fontWeight:600,color:C.txt}}>{n.label}</div>
+                  <div style={{fontSize:11,color:C.dim,marginTop:2}}>{n.note}</div>
                 </div>
-                <div style={{display:"flex",gap:8,alignItems:"center"}}>
-                  {m.opleidingen.some(o=>!o.ok) && <Tag label={`${m.opleidingen.filter(o=>!o.ok).length} verlopen`} color={HM.red}/>}
-                  <span style={{color:HM.gray300,fontSize:13}}>{geselecteerd===m.id?"▲":"▼"}</span>
-                </div>
+                <span style={{fontSize:13,fontFamily:C.M,color:C.acc,whiteSpace:'nowrap',fontWeight:600}}>{n.nr}</span>
               </div>
-              {geselecteerd===m.id && (
-                <div style={{borderTop:`1px solid ${HM.gray100}`,paddingTop:12}}>
-                  {m.opleidingen.map(o=>(
-                    <div key={o.naam} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderBottom:`1px solid ${HM.gray100}`}}>
-                      <div>
-                        <div style={{fontSize:13,color:HM.gray900}}>{o.naam}</div>
-                        <div style={{fontSize:11,color:HM.gray500}}>Behaald: {o.datum} · Geldig tot {o.verval}</div>
-                      </div>
-                      <Tag label={o.ok?"Geldig":"Verlopen"} color={o.ok?HM.green:HM.red}/>
-                    </div>
-                  ))}
+            ))}
+          </div>
+          <div>
+            <div style={{fontSize:13,fontWeight:700,color:C.red,marginBottom:12,textTransform:'uppercase',letterSpacing:'.06em'}}>Externe nummers</div>
+            {NOODNUMMERS_EXT.map((n,i)=>(
+              <div key={i} style={{background:C.card,border:`1px solid ${C.bdr}`,borderRadius:8,padding:'10px 14px',marginBottom:6,display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
+                <div>
+                  <span style={{fontSize:10,color:C.dim,background:C.mut,padding:'2px 6px',borderRadius:4,marginRight:6}}>{n.cat}</span>
+                  <div style={{fontSize:12,fontWeight:600,color:C.txt,marginTop:4}}>{n.label}</div>
                 </div>
-              )}
-            </Card>
-          ))}
-        </>
+                <span style={{fontSize:13,fontFamily:C.M,color:n.cat==='Algemeen'?C.red:C.blue,whiteSpace:'nowrap',fontWeight:600}}>{n.nr}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
 }
 
-// ─── NOODPLAN ─────────────────────────────────────────────────────────────────
-function Noodplan() {
-  const [actief,setActief]=useState(null);
-  const scenario = actief ? NOODSCENARIOS.find(s=>s.id===actief) : null;
-
-  if(scenario) return (
-    <div className="fu">
-      <button onClick={()=>setActief(null)} style={{background:"transparent",border:`1px solid ${HM.gray300}`,color:HM.gray700,padding:"7px 13px",borderRadius:7,cursor:"pointer",fontSize:13,fontFamily:"inherit",marginBottom:20}}>← Terug naar noodplan</button>
-      <div style={{background:scenario.bg,border:`1px solid ${scenario.kleur}33`,borderRadius:12,padding:"16px 18px",marginBottom:18,display:"flex",alignItems:"center",gap:12}}>
-        <div style={{fontSize:36}}>{scenario.ico}</div>
-        <div>
-          <div style={{fontFamily:"'Source Serif 4',serif",fontSize:20,fontWeight:800,color:HM.gray900}}>{scenario.label}</div>
-          <div style={{fontSize:13,color:HM.gray500,marginTop:2}}>Volg de stappen in volgorde op — site Zwijndrecht</div>
-        </div>
-      </div>
-      <div style={{display:"flex",gap:10,marginBottom:16}}>
-        {[["112","Hulpdiensten",HM.red],["333","Intern noodnum.",HM.green]].map(([n,l,c])=>(
-          <div key={n} style={{flex:1,background:c+"12",border:`2px solid ${c}33`,borderRadius:9,padding:"10px 14px",textAlign:"center"}}>
-            <div style={{fontSize:11,fontWeight:700,color:c,textTransform:"uppercase"}}>{l}</div>
-            <div style={{fontSize:30,fontWeight:800,color:c,fontFamily:"'Source Serif 4',serif"}}>{n}</div>
-          </div>
-        ))}
-      </div>
-      {scenario.stappen.map((s,i)=>(
-        <div key={s.nr} style={{display:"flex",gap:0,alignItems:"stretch",marginBottom:8}}>
-          <div style={{display:"flex",flexDirection:"column",alignItems:"center",marginRight:12}}>
-            <div style={{width:36,height:36,borderRadius:"50%",background:scenario.kleur,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:800,color:"#fff",flexShrink:0}}>{s.nr}</div>
-            {i<scenario.stappen.length-1 && <div style={{width:2,flex:1,background:scenario.kleur+"33",marginTop:4}}/>}
-          </div>
-          <Card style={{flex:1,padding:"12px 14px",marginBottom:0,display:"flex",gap:10,alignItems:"flex-start"}}>
-            <span style={{fontSize:20,flexShrink:0}}>{s.ico}</span>
-            <div>
-              <div style={{fontSize:13,fontWeight:700,color:HM.gray900,marginBottom:2}}>{s.tit}</div>
-              <div style={{fontSize:12,color:HM.gray500,lineHeight:1.6}}>{s.txt}</div>
-            </div>
-          </Card>
-        </div>
-      ))}
-    </div>
-  );
-
+// ─── MODULE: DAGRESULTATEN ───────────────────────────────────
+function ModDag() {
+  const dagen = [
+    { datum:'23/03', pct:85, chef:'Bouzambou Abid',    noot:'Normaal productie + bijtrekken pos 3 (10%) wegens uitzeving TBF. Smering ovens manueel. Stofpreventie actief.' },
+    { datum:'22/03', pct:87, chef:'Felix Johnny',       noot:'Steenwol verder verwerkt tot alles op. Maandagochtend ombouwen naar DANO + TBF zeven. Maximaal 8/16R.' },
+    { datum:'21/03', pct:89, chef:'Boeckling David',    noot:'Persluchtprobleem opgelost (reden: Luscher). Pomp bekken in stop — vervuild water. Bicar verder verwerkt.' },
+    { datum:'20/03', pct:84, chef:'Bouzambou Abid',     noot:'Proef steenwol — mengeling 1 steenwol / 2 stof / 1 korrels aan 7 hertz. Staalname voor labo uitgevoerd.' },
+    { datum:'19/03', pct:91, chef:'Felix Johnny',       noot:'Steenwol verwerkt. Boot laden kade morgenochtend 6u (UK). Biowater opgewerkt — terug naar vorige mengeling.' },
+    { datum:'18/03', pct:88, chef:'Boeckling David',    noot:'Proef steenwol + normaal productie. Levering steenwol opzij gelegd. Smering ovens manueel bijgehouden.' },
+  ];
   return (
-    <div className="fu">
-      <SectionHead sub="Klik op een scenario voor de stap-voor-stap procedure">Noodplan & Evacuatie</SectionHead>
-      <div style={{display:"flex",gap:10,marginBottom:20}}>
-        {[["112","Hulpdiensten",HM.red],["333","Intern noodnum.",HM.green]].map(([n,l,c])=>(
-          <Card key={n} style={{flex:1,textAlign:"center",borderTop:`4px solid ${c}`}}>
-            <div style={{fontSize:11,fontWeight:700,color:c,textTransform:"uppercase"}}>{l}</div>
-            <div style={{fontSize:34,fontWeight:800,color:c,fontFamily:"'Source Serif 4',serif"}}>{n}</div>
+    <div>
+      <HDR title="Dagresultaten" sub="Productie-overzicht per dag — ingevoerd door productiechef" action={<Btn primary>+ Dagresultaat invoeren</Btn>} />
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:16 }}>
+        {dagen.map((d,i) => (
+          <Card key={i}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:14 }}>
+              <div>
+                <div style={{ fontSize:13, color:C.dim, fontFamily:C.M }}>{d.datum}</div>
+                <div style={{ fontSize:12, color:C.dim, marginTop:2 }}>{d.chef}</div>
+              </div>
+              <div style={{ fontSize:38, fontWeight:800, color: d.pct>=90?C.grn:d.pct>=80?C.yel:C.red, fontFamily:C.M, lineHeight:1 }}>{d.pct}%</div>
+            </div>
+            <div style={{ height:6, background:C.mut, borderRadius:3, marginBottom:12 }}>
+              <div style={{ width:`${d.pct}%`, height:'100%', background: d.pct>=90?C.grn:d.pct>=80?C.yel:C.red, borderRadius:3, transition:'width .4s' }} />
+            </div>
+            <p style={{ fontSize:13, color:C.dim, lineHeight:1.5 }}>{d.noot}</p>
           </Card>
         ))}
-      </div>
-      <div style={{background:HM.greenLight,borderRadius:9,padding:"10px 16px",marginBottom:18,fontSize:13,color:HM.greenDark}}>
-        📍 <strong>Verzamelplaats Zwijndrecht:</strong> Parking hoofdingang — zone A (groen bord)
-      </div>
-      <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:12}}>Kies je noodscenario</div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10,marginBottom:20}}>
-        {NOODSCENARIOS.map(s=>(
-          <Card key={s.id} className="rh" onClick={()=>setActief(s.id)} style={{padding:"14px 16px",borderLeft:`4px solid ${s.kleur}`,cursor:"pointer"}}>
-            <div style={{fontSize:28,marginBottom:6}}>{s.ico}</div>
-            <div style={{fontSize:14,fontWeight:700,color:HM.gray900,marginBottom:2}}>{s.label}</div>
-            <div style={{fontSize:11,color:s.kleur,fontWeight:600}}>{s.stappen.length} stappen →</div>
-          </Card>
-        ))}
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-        <Card>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,marginBottom:8,textTransform:"uppercase",letterSpacing:".08em"}}>BHV Team</div>
-          {["Sofie Vandenberghe (Hal 1+2)","Bram Wouters (Hal 3+4)","Jan Vermeersch (Coördinatie)"].map(b=><div key={b} style={{fontSize:12,color:HM.gray700,marginBottom:4}}>🦺 {b}</div>)}
-        </Card>
-        <Card>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,marginBottom:8,textTransform:"uppercase",letterSpacing:".08em"}}>AED Locaties</div>
-          {["Ingang hal 1 — drankautomaat","Naast kantine — hal 3","Receptie kantoorgebouw"].map(a=><div key={a} style={{fontSize:12,color:HM.gray700,marginBottom:4}}>❤️ {a}</div>)}
-        </Card>
       </div>
     </div>
   );
 }
 
-// ─── CONTACTEN ─────────────────────────────────────────────────────────────────
-function Contacten() {
+// ─── MODULE: TAKEN ───────────────────────────────────────────
+function ModTaken() {
+  const [tab, setTab] = useState('alle');
+  const filtered = tab === 'alle' ? D.taken : D.taken.filter(t=>t.status===tab);
   return (
-    <div className="fu">
-      <SectionHead sub="Jouw contactpersonen op de site Zwijndrecht">EHBO & Vertrouwenspersonen</SectionHead>
-      {[["EHBO'ers",EHBO_LEDEN],["Vertrouwenspersonen",VERTROUWENSPERSONEN]].map(([tit,lijst])=>(
-        <div key={tit} style={{marginBottom:22}}>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>{tit}</div>
-          {lijst.map(p=>(
-            <Card key={p.naam} style={{marginBottom:10}}>
-              <div style={{display:"flex",gap:14,alignItems:"center"}}>
-                <Av i={p.init} s={50} c={p.kleur}/>
-                <div style={{flex:1}}>
-                  <div style={{fontSize:15,fontWeight:700,color:HM.gray900}}>{p.naam}</div>
-                  <Tag label={p.rol} color={p.kleur}/>
-                  <div style={{fontSize:12,color:HM.gray500,marginTop:6,lineHeight:1.6}}>{p.desc}</div>
-                  <div style={{display:"flex",gap:14,marginTop:8,flexWrap:"wrap"}}>
-                    <a href={`tel:${p.tel}`} style={{fontSize:13,color:p.kleur,fontWeight:700,textDecoration:"none"}}>📞 {p.tel}</a>
-                    <a href={`mailto:${p.email}`} style={{fontSize:13,color:HM.gray500,textDecoration:"none"}}>✉ {p.email}</a>
-                  </div>
-                </div>
+    <div>
+      <HDR title="Taken" sub="Week 13 — 23 t/m 29 maart 2026" action={<><Btn ghost sm>📤 Export</Btn><Btn primary>+ Nieuwe taak</Btn></>} />
+      <Tabs items={[{id:'alle',label:'Alle taken'},{id:'Openstaand',label:'Openstaand'},{id:'In uitvoering',label:'In uitvoering'},{id:'Afgerond',label:'Afgerond'}]} active={tab} onChange={setTab} />
+      <Tbl
+        cols={['Taak','Afdeling','Prioriteit','Toegewezen aan','Foto','Status']}
+        rows={filtered.map(t=>[
+          <span style={{color:C.txt,fontWeight:500}}>{t.titel}</span>,
+          <span style={{color:C.dim}}>{t.afd}</span>,
+          prioBdg(t.prio),
+          <span style={{color:C.txt}}>{t.aan}</span>,
+          t.foto ? <span style={{color:C.grn,fontSize:16}}>📷</span> : <span style={{color:C.mut}}>—</span>,
+          statBdg(t.status),
+        ])}
+      />
+    </div>
+  );
+}
+
+// ─── MODULE: INSPECTIES ──────────────────────────────────────
+function ModInsp() {
+  return (
+    <div>
+      <HDR title="Werkplaatsinspecties" sub="Checklists, scores en NOK-punten per inspectie" action={<Btn primary>+ Nieuwe inspectie</Btn>} />
+      <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+        {D.inspecties.map((ins,i) => (
+          <Card key={i} style={{ display:'flex', alignItems:'center', gap:20 }}>
+            <div style={{ width:70, height:70, borderRadius:12, background: ins.score>=90?C.grnBg:ins.score>=75?C.yelBg:C.redBg, border:`2px solid ${ins.score>=90?C.grn:ins.score>=75?C.yel:C.red}`, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <div style={{ fontSize:22, fontWeight:800, color:ins.score>=90?C.grn:ins.score>=75?C.yel:C.red, fontFamily:C.M }}>{ins.score}</div>
+              <div style={{ fontSize:9, color:C.dim }}>/ 100</div>
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
+                <span style={{ fontSize:15, fontWeight:700, color:C.txt }}>{ins.naam}</span>
+                {statBdg(ins.status)}
               </div>
+              <div style={{ fontSize:12, color:C.dim }}>{ins.datum} — {ins.door}</div>
+            </div>
+            <div style={{ textAlign:'right' }}>
+              <div style={{ fontSize:22, fontWeight:700, color:C.red }}>{ins.nok}</div>
+              <div style={{ fontSize:11, color:C.dim }}>NOK punten</div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── MODULE: STARTCONTROLES ──────────────────────────────────
+function ModStart() {
+  return (
+    <div>
+      <HDR title="Startcontroles" sub="Per machine, per shift — historiek en status" action={<Btn primary>+ Nieuwe controle</Btn>} />
+      <Tbl
+        cols={['Machine','Datum','Shift','Operator','Status']}
+        rows={D.startcontroles.map(s=>[
+          <span style={{color:C.txt,fontWeight:500}}>{s.machine}</span>,
+          <span style={{color:C.dim,fontFamily:C.M,fontSize:12}}>{s.datum}</span>,
+          <span style={{color:C.dim}}>{s.shift}</span>,
+          <span style={{color:C.txt}}>{s.op}</span>,
+          statBdg(s.status),
+        ])}
+      />
+    </div>
+  );
+}
+
+// ─── MODULE: PLANNING ────────────────────────────────────────
+function ModPlan() {
+  const dagen = ['Ma 23','Di 24','Wo 25','Do 26','Vr 27','Za 28','Zo 29'];
+  const shiftClr = { '06-14':C.accBg, '14-22':C.bluBg, '22-06':C.purBg, 'Vrij':C.mut+'44', 'Verlof':C.grnBg, 'Ziek':C.redBg };
+  const shiftTxt = { '06-14':C.acc, '14-22':C.blue, '22-06':C.pur, 'Vrij':C.dim, 'Verlof':C.grn, 'Ziek':C.red };
+
+  return (
+    <div>
+      <HDR title="Planning & Aanwezigheid" sub="Week 13 — 23 t/m 29 maart 2026" action={<><Btn ghost sm>Vorige week</Btn><Btn ghost sm>Volgende week</Btn><Btn primary>+ Shift toevoegen</Btn></>} />
+      <div style={{ overflowX:'auto', borderRadius:8, border:`1px solid ${C.bdr}` }}>
+        <table style={{ width:'100%', borderCollapse:'collapse', fontFamily:C.F }}>
+          <thead>
+            <tr style={{ background:C.panel }}>
+              <th style={{ padding:'12px 16px', textAlign:'left', fontSize:12, color:C.dim, fontWeight:700, width:150, borderBottom:`1px solid ${C.bdr}` }}>Werknemer</th>
+              {dagen.map(d => <th key={d} style={{ padding:'12px 10px', textAlign:'center', fontSize:11, color:C.dim, fontWeight:700, letterSpacing:'.05em', borderBottom:`1px solid ${C.bdr}` }}>{d}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {D.planning.map((p,pi) => (
+              <tr key={pi} style={{ borderBottom:`1px solid ${C.bdr}33` }}>
+                <td style={{ padding:'10px 16px', fontSize:13, color:C.txt, fontWeight:500 }}>{p.naam}</td>
+                {p.shifts.map((s,si) => (
+                  <td key={si} style={{ padding:'8px', textAlign:'center' }}>
+                    <div style={{ background:shiftClr[s]||C.mut+'44', color:shiftTxt[s]||C.dim, fontSize:11, fontWeight:700, padding:'4px 6px', borderRadius:5, fontFamily:C.M }}>{s}</div>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ─── MODULE: OPLEIDINGEN ─────────────────────────────────────
+function ModOpl() {
+  const [tab, setTab] = useState('opleidingen');
+  return (
+    <div>
+      <HDR title="Opleidingen & Keuringen" sub="Vervaldatums, matrix en automatische herinneringen" action={<Btn primary>+ Opleiding toevoegen</Btn>} />
+      <Tabs items={[{id:'opleidingen',label:'Opleidingen werknemers'},{id:'matrix',label:'Overzichtsmatrix'}]} active={tab} onChange={setTab} />
+
+      {tab === 'opleidingen' && (
+        <Tbl
+          cols={['Werknemer','Opleiding','Categorie','Vervaldatum','Verplicht','Status']}
+          rows={D.opleidingen.map(o=>[
+            <span style={{color:C.txt,fontWeight:500}}>{o.naam}</span>,
+            <span style={{color:C.txt}}>{o.opl}</span>,
+            <Bdg c={C.pur} bg={C.purBg}>{o.cat}</Bdg>,
+            <span style={{color:C.dim,fontFamily:C.M,fontSize:12}}>{o.verval}</span>,
+            o.verp ? <span style={{color:C.grn}}>✓ Ja</span> : <span style={{color:C.dim}}>Nee</span>,
+            statBdg(o.status),
+          ])}
+        />
+      )}
+
+      {tab === 'matrix' && (
+        <div style={{ overflowX:'auto', borderRadius:8, border:`1px solid ${C.bdr}` }}>
+          <table style={{ width:'100%', borderCollapse:'collapse', fontFamily:C.F }}>
+            <thead>
+              <tr style={{ background:C.panel }}>
+                <th style={{ padding:'10px 16px', textAlign:'left', fontSize:11, color:C.dim, fontWeight:700, borderBottom:`1px solid ${C.bdr}` }}>Werknemer</th>
+                {['VCA','Heftruck','EHBO','Elektriciteit','Werken op hoogte'].map(h=><th key={h} style={{ padding:'10px 12px', textAlign:'center', fontSize:11, color:C.dim, fontWeight:700, borderBottom:`1px solid ${C.bdr}`, letterSpacing:'.04em' }}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {[['Marc Pieters','✓','✓','✓','—','✓'],['Kevin De Smedt','✓','—','—','—','—'],['Tom Willems','✓','✓','—','—','✓'],['Ahmed Bouazza','✓','—','✗','—','—'],['Luc Janssen','✓','✓','✓','✓','✓'],['Sven Claes','✓','—','—','—','—']].map((r,ri)=>(
+                <tr key={ri} style={{ borderBottom:`1px solid ${C.bdr}33` }}>
+                  <td style={{ padding:'10px 16px', fontSize:13, color:C.txt, fontWeight:500 }}>{r[0]}</td>
+                  {r.slice(1).map((v,vi)=>(
+                    <td key={vi} style={{ padding:'10px 12px', textAlign:'center', fontSize:16, color:v==='✓'?C.grn:v==='✗'?C.red:C.mut }}>{v}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── MODULE: TOOLBOX ─────────────────────────────────────────
+function ModToolbox() {
+  const [tab, setTab] = useState('toolbox');
+  const elearnings = [
+    { titel:'Veilig werken met chemische producten', cat:'Veiligheid',  verplicht:true,  duur:'25 min' },
+    { titel:'PBM — Juiste keuze en gebruik',         cat:'Veiligheid',  verplicht:true,  duur:'15 min' },
+    { titel:'Heftruck veiligheid',                   cat:'Technisch',   verplicht:false, duur:'30 min' },
+    { titel:'Ergonomie en tilhoudingen',             cat:'Gezondheid',  verplicht:false, duur:'20 min' },
+  ];
+  return (
+    <div>
+      <HDR title="Toolbox & E-learning" sub="Maandelijkse toolboxen en e-learning bibliotheek" action={<Btn primary>+ Toolbox plannen</Btn>} />
+      <Tabs items={[{id:'toolbox',label:'Toolboxen'},{id:'elearning',label:'E-learnings'}]} active={tab} onChange={setTab} />
+
+      {tab === 'toolbox' && (
+        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+          {D.toolboxen.map((t,i) => (
+            <Card key={i} style={{ display:'flex', alignItems:'center', gap:20 }}>
+              <div style={{ flex:1 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:6 }}>
+                  <span style={{ fontSize:15, fontWeight:700, color:C.txt }}>🧰 {t.titel}</span>
+                  {statBdg(t.status)}
+                </div>
+                <div style={{ fontSize:12, color:C.dim }}>{t.datum} — {t.door}</div>
+                {t.deelnemers && <div style={{ fontSize:12, color:C.grn, marginTop:4 }}>✓ {t.deelnemers} deelnemers</div>}
+              </div>
+              <Btn ghost sm>Details</Btn>
             </Card>
           ))}
         </div>
-      ))}
-      <Card style={{background:HM.greenLight,border:`1px solid ${HM.green}33`}}>
-        <div style={{fontSize:12,color:HM.greenDark,lineHeight:1.7}}>
-          🔒 <strong>Vertrouwelijk:</strong> Gesprekken zijn strikt vertrouwelijk. Anoniem via IDEWE: <strong>0800 30 801</strong> (gratis, 24/7).
-        </div>
-      </Card>
+      )}
+
+      {tab === 'elearning' && (
+        <Tbl
+          cols={['E-learning','Categorie','Verplicht','Duur']}
+          rows={elearnings.map(e=>[
+            <span style={{color:C.txt,fontWeight:500}}>🎓 {e.titel}</span>,
+            <Bdg c={C.pur} bg={C.purBg}>{e.cat}</Bdg>,
+            e.verplicht ? <span style={{color:C.grn}}>✓ Ja</span> : <span style={{color:C.dim}}>Nee</span>,
+            <span style={{color:C.dim,fontFamily:C.M,fontSize:12}}>{e.duur}</span>,
+          ])}
+        />
+      )}
     </div>
   );
 }
 
-// ─── INCIDENTEN ────────────────────────────────────────────────────────────────
-function Incidenten({ user }) {
-  const [view,setView]=useState("lijst");
-  const [meldingen,setMeldingen]=useState(MOCK_MELDINGEN);
-  const [detailId,setDetailId]=useState(null);
-  const [filter,setFilter]=useState("alles");
-  const leeg = {type:"",ernst:"matig",datum:new Date().toISOString().split("T")[0],tijd:"",locatie:"",beschrijving:"",letsel:"",getuigen:"",materieleSchade:"",directeActie:"",oorzaak:"",actie:"",verantwoordelijke:"",deadline:"",};
-  const [form,setForm]=useState(leeg);
-  const [stap,setStap]=useState(0);
-  const set = k=>v=>setForm(p=>({...p,[k]:v}));
-
-  const verstuur = () => {
-    const nieuw={id:meldingen.length+1,...form,status:"gemeld",melder:user.name,titel:form.beschrijving.substring(0,45)+(form.beschrijving.length>45?"…":"")};
-    setMeldingen(p=>[nieuw,...p]); setForm(leeg); setStap(0); setView("lijst");
-  };
-
-  if(view==="detail"&&detailId) {
-    const m = meldingen.find(x=>x.id===detailId);
-    const t = INCIDENT_TYPES.find(x=>x.id===m.type);
-    const e = ERNST_NIVEAUS.find(x=>x.id===m.ernst);
-    const SI = ["gemeld","onderzoek","afgehandeld"];
-    const si = SI.indexOf(m.status);
-    return (
-      <div className="fu">
-        <button onClick={()=>{setView("lijst");setDetailId(null);}} style={{background:"transparent",border:`1px solid ${HM.gray300}`,color:HM.gray700,padding:"7px 13px",borderRadius:7,cursor:"pointer",fontSize:13,fontFamily:"inherit",marginBottom:20}}>← Terug</button>
-        <div style={{background:t.bg,border:`1px solid ${t.kleur}33`,borderRadius:12,padding:"16px 18px",marginBottom:14}}>
-          <div style={{display:"flex",gap:12,alignItems:"flex-start"}}>
-            <div style={{fontSize:32}}>{t.ico}</div>
-            <div style={{flex:1}}>
-              <Tag label={t.label} color={t.kleur}/>
-              <div style={{fontFamily:"'Source Serif 4',serif",fontSize:17,fontWeight:800,color:HM.gray900,marginTop:5,marginBottom:3}}>{m.titel}</div>
-              <div style={{fontSize:12,color:HM.gray500}}>{m.datum} · {m.locatie} · Gemeld door {m.melder}</div>
-            </div>
-            {e && <Tag label={e.label} color={e.kleur}/>}
-          </div>
-        </div>
-        <Card style={{marginBottom:12}}>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>Status</div>
-          <div style={{display:"flex",alignItems:"center",gap:0}}>
-            {["Gemeld","In onderzoek","Afgehandeld"].map((s,i)=>(
-              <div key={s} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:5}}>
-                <div style={{display:"flex",alignItems:"center",width:"100%"}}>
-                  {i>0&&<div style={{flex:1,height:3,background:i<=si?HM.green:HM.gray100}}/>}
-                  <div style={{width:26,height:26,borderRadius:"50%",background:i<=si?HM.green:"#fff",border:`2.5px solid ${i<=si?HM.green:HM.gray300}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,color:i<=si?HM.white:HM.gray400,fontWeight:800,flexShrink:0}}>{i<si?"✓":i+1}</div>
-                  {i<2&&<div style={{flex:1,height:3,background:i<si?HM.green:HM.gray100}}/>}
-                </div>
-                <span style={{fontSize:10,fontWeight:700,color:i<=si?HM.green:HM.gray400,textTransform:"uppercase",textAlign:"center"}}>{s}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-        <Card style={{marginBottom:12}}>
-          <div style={{fontSize:13,color:HM.gray800,lineHeight:1.7,marginBottom:12}}>{m.beschrijving}</div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-            {[["📍 Locatie",m.locatie],["📅 Datum",m.datum],["👤 Getuigen",m.getuigen||"—"],m.letsel&&["🩺 Letsel",m.letsel],m.materieleSchade&&["🔧 Materiële schade",m.materieleSchade]].filter(Boolean).map(([l,v])=>(
-              <div key={l} style={{background:HM.gray50,borderRadius:7,padding:"9px 12px",border:`1px solid ${HM.gray100}`}}>
-                <div style={{fontSize:11,color:HM.gray500,marginBottom:2}}>{l}</div>
-                <div style={{fontSize:13,color:HM.gray900,fontWeight:600}}>{v}</div>
-              </div>
-            ))}
-          </div>
-        </Card>
-        <Card style={{marginBottom:12,borderLeft:`4px solid ${HM.green}`}}>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>Oorzaak & corrigerende actie</div>
-          {[["🔍 Vastgestelde oorzaak",m.oorzaak||"—"],["✅ Direct genomen actie",m.directeActie||"—"],["🔧 Corrigerende maatregel",m.actie||"—"]].map(([l,v])=>(
-            <div key={l} style={{marginBottom:10}}><div style={{fontSize:11,color:HM.gray500,marginBottom:2}}>{l}</div><div style={{fontSize:13,color:HM.gray900}}>{v}</div></div>
-          ))}
-          <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-            {[["👤 Verantwoordelijke",m.verantwoordelijke||"—"],["📅 Deadline",m.deadline||"—"]].map(([l,v])=>(
-              <div key={l} style={{background:HM.greenLight,borderRadius:7,padding:"9px 12px",flex:1}}><div style={{fontSize:11,color:HM.gray500,marginBottom:2}}>{l}</div><div style={{fontSize:13,fontWeight:700,color:HM.greenDark}}>{v}</div></div>
-            ))}
-          </div>
-        </Card>
-        {(user.role==="admin"||user.role==="leidinggevende")&&m.status!=="afgehandeld"&&(
-          <div style={{display:"flex",gap:8}}>
-            {m.status==="gemeld"&&<Btn onClick={()=>setMeldingen(p=>p.map(x=>x.id===m.id?{...x,status:"onderzoek"}:x))}>🔍 In onderzoek</Btn>}
-            {m.status==="onderzoek"&&<Btn onClick={()=>setMeldingen(p=>p.map(x=>x.id===m.id?{...x,status:"afgehandeld"}:x))}>✅ Afhandelen</Btn>}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if(view==="nieuw") {
-    const t = INCIDENT_TYPES.find(x=>x.id===form.type);
-    return (
-      <div className="fu">
-        <button onClick={()=>{setView("lijst");setStap(0);setForm(leeg);}} style={{background:"transparent",border:`1px solid ${HM.gray300}`,color:HM.gray700,padding:"7px 13px",borderRadius:7,cursor:"pointer",fontSize:13,fontFamily:"inherit",marginBottom:20}}>← Annuleren</button>
-        <SectionHead sub="Vul zo volledig mogelijk in — elke melding helpt">Nieuwe melding</SectionHead>
-        <div style={{display:"flex",gap:6,marginBottom:20}}>
-          {["Type","Details","Analyse","Bevestig"].map((s,i)=>(
-            <div key={s} style={{flex:1,padding:"7px 0",textAlign:"center",borderRadius:7,fontSize:11,fontWeight:700,background:stap===i?HM.green:i<stap?HM.greenLight:"#fff",color:stap===i?HM.white:i<stap?HM.greenDark:HM.gray400,border:`1.5px solid ${stap===i?HM.green:i<stap?HM.green+"44":HM.gray200}`}}>{i<stap?"✓ ":""}{s}</div>
-          ))}
-        </div>
-
-        {stap===0 && (
-          <Card>
-            <div style={{fontFamily:"'Source Serif 4',serif",fontSize:16,fontWeight:800,color:HM.gray900,marginBottom:16}}>Wat wil je melden?</div>
-            {INCIDENT_TYPES.map(t=>(
-              <div key={t.id} onClick={()=>set("type")(t.id)} style={{display:"flex",gap:14,alignItems:"flex-start",padding:14,borderRadius:10,marginBottom:8,cursor:"pointer",background:form.type===t.id?t.bg:"#fafafa",border:`2px solid ${form.type===t.id?t.kleur:HM.gray200}`,transition:"all .15s"}}>
-                <div style={{width:44,height:44,borderRadius:10,background:t.bg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,flexShrink:0}}>{t.ico}</div>
-                <div><div style={{fontSize:14,fontWeight:700,color:HM.gray900,marginBottom:3}}>{t.label}</div><div style={{fontSize:12,color:HM.gray500}}>{t.desc}</div></div>
-                {form.type===t.id&&<div style={{marginLeft:"auto",width:22,height:22,borderRadius:"50%",background:t.kleur,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,color:"#fff",flexShrink:0}}>✓</div>}
-              </div>
-            ))}
-            <div style={{marginTop:14}}><Btn onClick={()=>setStap(1)} disabled={!form.type}>Volgende →</Btn></div>
-          </Card>
-        )}
-
-        {stap===1 && (
-          <Card>
-            <div style={{fontFamily:"'Source Serif 4',serif",fontSize:16,fontWeight:800,color:HM.gray900,marginBottom:14}}>Wat is er gebeurd?</div>
-            {form.type==="ongeval"&&<div style={{background:HM.redLight,border:`1px solid ${HM.red}33`,borderRadius:8,padding:"10px 14px",marginBottom:14,fontSize:13,color:HM.red}}>🚨 Bij ernstig letsel: bel direct <strong>112</strong> en intern <strong>333</strong></div>}
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
-              <Inp label="Datum" type="date" value={form.datum} onChange={set("datum")}/>
-              <Inp label="Tijdstip" type="time" value={form.tijd} onChange={set("tijd")}/>
-            </div>
-            <Inp label="Locatie / afdeling" value={form.locatie} onChange={set("locatie")} placeholder="bijv. Hal 3 — gangpad B…"/>
-            <Inp label="Beschrijving — wat is er precies gebeurd?" value={form.beschrijving} onChange={set("beschrijving")} placeholder="Beschrijf zo gedetailleerd mogelijk…" rows={4}/>
-            {form.type==="ongeval"&&<Inp label="Letsel / verwondingen" value={form.letsel} onChange={set("letsel")} placeholder="bijv. Snijwond rechterhand…"/>}
-            {form.type==="materieel"&&<Inp label="Beschrijving materiële schade" value={form.materieleSchade} onChange={set("materieleSchade")} placeholder="bijv. Machine beschadigd…"/>}
-            <Inp label="Getuigen (namen)" value={form.getuigen} onChange={set("getuigen")} placeholder="Naam 1, Naam 2 — of 'geen getuigen'"/>
-            <Inp label="Direct genomen actie" value={form.directeActie} onChange={set("directeActie")} placeholder="bijv. Zone afgezet, EHBO toegepast…"/>
-            <div style={{display:"flex",gap:8}}><Btn variant="ghost" onClick={()=>setStap(0)}>← Terug</Btn><Btn onClick={()=>setStap(2)} disabled={!form.beschrijving||!form.locatie}>Volgende →</Btn></div>
-          </Card>
-        )}
-
-        {stap===2 && (
-          <Card>
-            <div style={{fontFamily:"'Source Serif 4',serif",fontSize:16,fontWeight:800,color:HM.gray900,marginBottom:14}}>Oorzaak & corrigerende actie</div>
-            <div style={{fontSize:12,color:HM.gray500,marginBottom:14,background:HM.greenLight,borderRadius:7,padding:"9px 12px"}}>💡 Deze informatie helpt om gelijkaardige incidenten te voorkomen.</div>
-            <div style={{marginBottom:14}}>
-              <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:10}}>Ernst van het incident</div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:7}}>
-                {ERNST_NIVEAUS.map(e=>(
-                  <div key={e.id} onClick={()=>set("ernst")(e.id)} style={{padding:"10px 12px",borderRadius:8,cursor:"pointer",border:`2px solid ${form.ernst===e.id?e.kleur:HM.gray200}`,background:form.ernst===e.id?e.kleur+"15":"#fafafa",transition:"all .15s"}}>
-                    <div style={{fontSize:13,fontWeight:700,color:form.ernst===e.id?e.kleur:HM.gray700}}>{e.label}</div>
-                    <div style={{fontSize:11,color:HM.gray500}}>{e.desc}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <Sel label="Oorzaak" value={form.oorzaak} onChange={set("oorzaak")} options={["Selecteer oorzaak...",...OORZAKEN]}/>
-            <Inp label="Corrigerende maatregel" value={form.actie} onChange={set("actie")} placeholder="Wat moet er gebeuren om herhaling te voorkomen?" rows={3}/>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
-              <Inp label="Verantwoordelijke" value={form.verantwoordelijke} onChange={set("verantwoordelijke")} placeholder="Naam leidinggevende…"/>
-              <Inp label="Deadline" type="date" value={form.deadline} onChange={set("deadline")}/>
-            </div>
-            <div style={{display:"flex",gap:8}}><Btn variant="ghost" onClick={()=>setStap(1)}>← Terug</Btn><Btn onClick={()=>setStap(3)}>Controleren →</Btn></div>
-          </Card>
-        )}
-
-        {stap===3 && (
-          <Card>
-            <div style={{fontFamily:"'Source Serif 4',serif",fontSize:16,fontWeight:800,color:HM.gray900,marginBottom:16}}>Controleer je melding</div>
-            {[["Type",INCIDENT_TYPES.find(x=>x.id===form.type)?.label],["Ernst",ERNST_NIVEAUS.find(x=>x.id===form.ernst)?.label],["Datum & tijd",`${form.datum}${form.tijd?" · "+form.tijd:""}`],["Locatie",form.locatie],["Beschrijving",form.beschrijving],form.letsel&&["Letsel",form.letsel],form.materieleSchade&&["Materiële schade",form.materieleSchade],["Getuigen",form.getuigen||"—"],["Direct actie",form.directeActie||"—"],["Oorzaak",form.oorzaak||"—"],["Corrigerende maatregel",form.actie||"—"],["Verantwoordelijke",form.verantwoordelijke||"—"],["Deadline",form.deadline||"—"]].filter(Boolean).map(([l,v])=>(
-              <div key={l} style={{display:"flex",gap:10,padding:"8px 0",borderBottom:`1px solid ${HM.gray100}`,flexWrap:"wrap"}}>
-                <span style={{fontSize:12,color:HM.gray500,minWidth:130,flexShrink:0}}>{l}</span>
-                <span style={{fontSize:13,color:HM.gray900,fontWeight:600,flex:1}}>{v}</span>
-              </div>
-            ))}
-            <div style={{display:"flex",gap:8,marginTop:16}}>
-              <Btn variant="ghost" onClick={()=>setStap(2)}>← Aanpassen</Btn>
-              <Btn onClick={verstuur}>📤 Melding indienen</Btn>
-            </div>
-          </Card>
-        )}
-      </div>
-    );
-  }
-
-  const gefilterd = filter==="alles"?meldingen:meldingen.filter(m=>m.status===filter);
+// ─── MODULE: ONBOARDING ──────────────────────────────────────
+function ModOnboard() {
   return (
-    <div className="fu">
-      <SectionHead sub={`${meldingen.length} meldingen`} right={<Btn onClick={()=>{setStap(0);setForm(leeg);setView("nieuw");}}>+ Nieuwe melding</Btn>}>Incidenten & Meldingen</SectionHead>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:18}}>
-        {[["gemeld","Gemeld",HM.amber],["onderzoek","In onderzoek",HM.blue],["afgehandeld","Afgehandeld",HM.green]].map(([s,l,c])=>(
-          <Card key={s} style={{textAlign:"center",borderTop:`3px solid ${c}`,cursor:"pointer",background:filter===s?c+"10":HM.white}} onClick={()=>setFilter(filter===s?"alles":s)}>
-            <div style={{fontSize:22,fontWeight:800,color:c,fontFamily:"'Source Serif 4',serif"}}>{meldingen.filter(m=>m.status===s).length}</div>
-            <div style={{fontSize:11,color:HM.gray500}}>{l}</div>
+    <div>
+      <HDR title="Onboarding Nieuwe Werknemers" sub="Stap-voor-stap voortgang en digitale goedkeuring" action={<Btn primary>+ Nieuwe onboarding</Btn>} />
+      <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+        {D.onboarding.map((o,i) => (
+          <Card key={i}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
+              <div>
+                <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                  <span style={{ fontSize:15, fontWeight:700, color:C.txt }}>{o.naam}</span>
+                  {statBdg(o.status)}
+                </div>
+                <div style={{ fontSize:12, color:C.dim, marginTop:2 }}>{o.functie} — gestart {o.start} — begeleider: {o.begeleider}</div>
+              </div>
+              <div style={{ textAlign:'right' }}>
+                <div style={{ fontSize:24, fontWeight:800, color: o.voortgang===100?C.grn:C.acc, fontFamily:C.M }}>{o.voortgang}%</div>
+              </div>
+            </div>
+            <div style={{ height:8, background:C.mut, borderRadius:4 }}>
+              <div style={{ width:`${o.voortgang}%`, height:'100%', background: o.voortgang===100?C.grn:C.acc, borderRadius:4, transition:'width .5s' }} />
+            </div>
+            {o.status === 'Wacht goedkeuring' && (
+              <div style={{ marginTop:14, display:'flex', gap:8 }}>
+                <Btn primary sm>✓ Goedkeuren</Btn>
+                <Btn ghost sm>Details bekijken</Btn>
+              </div>
+            )}
           </Card>
         ))}
       </div>
-      <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
-        {[["alles","Alles",HM.gray700],...INCIDENT_TYPES.map(t=>[t.id,t.ico+" "+t.label,t.kleur])].map(([id,lbl,c])=>(
-          <button key={id} onClick={()=>setFilter(id)} style={{padding:"6px 13px",borderRadius:20,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:"inherit",background:filter===id?c:HM.gray100,color:filter===id?HM.white:HM.gray700,transition:"all .15s"}}>{lbl}</button>
-        ))}
-      </div>
-      {gefilterd.map(m=>{
-        const t = INCIDENT_TYPES.find(x=>x.id===m.type);
-        const e = ERNST_NIVEAUS.find(x=>x.id===m.ernst);
-        const sc = {gemeld:HM.amber,onderzoek:HM.blue,afgehandeld:HM.green}[m.status];
-        return (
-          <Card key={m.id} className="rh" onClick={()=>{setDetailId(m.id);setView("detail");}} style={{marginBottom:8,padding:"13px 16px"}}>
-            <div style={{display:"flex",gap:12,alignItems:"flex-start"}}>
-              <div style={{width:40,height:40,borderRadius:9,background:t?.bg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{t?.ico}</div>
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:3}}>
-                  <div style={{fontSize:14,fontWeight:600,color:HM.gray900,flex:1}}>{m.titel}</div>
-                  <Tag label={m.status==="gemeld"?"Nieuw":m.status==="onderzoek"?"In onderzoek":"Afgehandeld"} color={sc}/>
-                </div>
-                <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
-                  <span style={{fontSize:11,color:HM.gray500}}>📅 {m.datum}</span>
-                  <span style={{fontSize:11,color:HM.gray500}}>📍 {m.locatie}</span>
-                  {e&&<Tag label={e.label} color={e.kleur}/>}
-                </div>
+    </div>
+  );
+}
+
+// ─── MODULE: EXTERNEN ────────────────────────────────────────
+function ModExt() {
+  return (
+    <div>
+      <HDR title="Externen & Onderaannemers" sub="Wie is er vandaag op site — VCA-status en inchecken" action={<><Btn ghost sm>📋 Historiek</Btn><Btn primary>+ Externe inchecken</Btn></>} />
+      <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+        {D.externen.map((e,i) => (
+          <Card key={i} style={{ display:'flex', alignItems:'center', gap:20 }}>
+            <div style={{ width:46, height:46, background:e.status==='Op site'?C.accBg:C.mut+'44', border:`2px solid ${e.status==='Op site'?C.acc:C.bdr}`, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0 }}>{e.status==='Op site'?'🟢':'⚪'}</div>
+            <div style={{ flex:1 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
+                <span style={{ fontSize:15, fontWeight:700, color:C.txt }}>{e.naam}</span>
+                <span style={{ fontSize:12, color:C.dim }}>{e.bedrijf}</span>
+                {statBdg(e.status)}
               </div>
-              <span style={{color:HM.gray300,fontSize:14,flexShrink:0}}>→</span>
+              <div style={{ display:'flex', gap:16, fontSize:12, color:C.dim }}>
+                <span>Type: {e.type}</span>
+                <span>In: <span style={{fontFamily:C.M,color:C.txt}}>{e.in}</span></span>
+                {e.out && <span>Uit: <span style={{fontFamily:C.M,color:C.txt}}>{e.out}</span></span>}
+                <span>Contact: {e.contact}</span>
+              </div>
+            </div>
+            <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+              <Bdg c={e.vca?C.grn:C.red} bg={e.vca?C.grnBg:C.redBg}>VCA {e.vca?'✓':'✗'}</Bdg>
+              {e.status==='Op site' && <Btn sm danger>Uitchecken</Btn>}
             </div>
           </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── MODULE: DOCUMENTEN ──────────────────────────────────────
+function ModDocs() {
+  const [search, setSearch] = useState('');
+  const cats = [...new Set(D.documenten.map(d=>d.cat))];
+  const filtered = D.documenten.filter(d => d.naam.toLowerCase().includes(search.toLowerCase()) || d.cat.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div>
+      <HDR title="Documenten & Procedures" sub="Noodplan, handleidingen, MSDS en risicoanalyses" />
+      <input
+        value={search} onChange={e=>setSearch(e.target.value)}
+        placeholder="🔍  Zoek document..."
+        style={{ width:'100%', padding:'10px 16px', background:C.card, border:`1px solid ${C.bdr}`, borderRadius:8, color:C.txt, fontSize:14, fontFamily:C.F, marginBottom:20, outline:'none' }}
+      />
+      {(search ? [null] : cats).map((cat,ci) => {
+        const docs = cat ? D.documenten.filter(d=>d.cat===cat) : filtered;
+        if (!docs.length) return null;
+        return (
+          <div key={ci} style={{ marginBottom:20 }}>
+            {cat && <div style={{ fontSize:12, fontWeight:700, color:C.dim, letterSpacing:'.06em', textTransform:'uppercase', marginBottom:10 }}>📁 {cat}</div>}
+            <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+              {docs.map((d,di) => (
+                <div key={di} style={{ background:C.card, border:`1px solid ${C.bdr}`, borderRadius:8, padding:'12px 16px', display:'flex', alignItems:'center', gap:14, cursor:'pointer', transition:'background .1s' }}
+                  onMouseEnter={e=>e.currentTarget.style.background=C.cardH} onMouseLeave={e=>e.currentTarget.style.background=C.card}>
+                  <span style={{ fontSize:18 }}>📄</span>
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontSize:13, color:C.txt, fontWeight:500 }}>{d.naam}</div>
+                    <div style={{ fontSize:11, color:C.dim, marginTop:2 }}>{d.datum}</div>
+                  </div>
+                  <Bdg c={C.red} bg={C.redBg}>{d.type}</Bdg>
+                  <Btn ghost sm>↓ Download</Btn>
+                </div>
+              ))}
+            </div>
+          </div>
         );
       })}
     </div>
   );
 }
 
-// ─── COMITÉ ────────────────────────────────────────────────────────────────────
-function Comite() {
-  const [open,setOpen]=useState(null);
+// ─── MODULE: NOODPLAN ────────────────────────────────────────
+const MELD_STAPPEN = [
+  { nr:'1', actie:'Bel intern noodnummer', detail:'03/250.15.15', type:'URGENT', kleur:'#ef4444', bg:'rgba(239,68,68,.15)' },
+  { nr:'2', actie:'Gebruik brandmeldknop', detail:'Altijd nadien melding aan receptie', type:'ALTIJD', kleur:'#60a5fa', bg:'rgba(96,165,250,.15)' },
+  { nr:'3', actie:'Bel meldkamer productie', detail:'0497/51.50.95', type:'PRODUCTIE', kleur:'#34d399', bg:'rgba(52,211,153,.15)' },
+  { nr:'4', actie:'Meld persoonlijk aan receptie', detail:'Indien telefonisch niet mogelijk', type:'BACKUP', kleur:'#94a3b8', bg:'rgba(148,163,184,.1)' },
+  { nr:'5', actie:'Buiten kantooruren: verwittig ploegbaas', detail:'0473/77.99.86', type:'NACHT', kleur:'#c084fc', bg:'rgba(192,132,252,.15)' },
+  { nr:'6', actie:'Ernstige situaties: bel 112 rechtstreeks', detail:'Brandweer / Ambulance', type:'URGENT', kleur:'#ef4444', bg:'rgba(239,68,68,.15)' },
+];
+
+const FORMULIEREN_NP = [
+  { code:'F-NP-001', titel:'Checklist ontvangst melding',                 gebruiker:'Receptie',               omschr:'Te gebruiken bij noodmelding — melder, incident, acties.' },
+  { code:'F-NP-002', titel:'Aanwezigheidscontrole verzamelplaats',         gebruiker:'Verantw. teller',         omschr:'Bij evacuatie — telling aanwezigen vs. verwacht.' },
+  { code:'F-NP-003', titel:'Registratie binnenkomende oproepen',           gebruiker:'Receptie / Centrale',     omschr:'Logboek alle oproepen tijdens noodsituatie.' },
+  { code:'F-NP-004', titel:'Lijst interne telefoonnummers Argex',          gebruiker:'CMT / Iedereen',          omschr:'Interne contactpersonen op hiërarchische volgorde.' },
+  { code:'F-NP-005', titel:'Lijst externe telefoonnummers',                gebruiker:'CMT',                     omschr:'Hulpdiensten, ziekenhuizen, overheid, nutsbedrijven.' },
+  { code:'F-NP-006', titel:'Faciliteiten Crisis Management Team',          gebruiker:'CMT / Crisislokaal',      omschr:'Checklist voorzieningen crisislokaal Riverside.' },
+  { code:'F-NP-007', titel:'Checklijst taken Crisis Management Team',      gebruiker:'CMT-leden',               omschr:'Taakverdeling per functie tijdens noodsituatie.' },
+  { code:'F-NP-008', titel:'Richtlijnen melding van calamiteiten',         gebruiker:'Alle medewerkers',        omschr:'Hoe en waar een calamiteit melden.' },
+  { code:'F-NP-009', titel:'Richtlijnen voor persmededelingen',            gebruiker:'MD / Woordvoerder',       omschr:'Procedure communicatie met pers tijdens noodsituatie.' },
+  { code:'F-NP-010', titel:'Verantwoordelijken evacuatie & brandweer',     gebruiker:'Evacuatieverantw.',       omschr:'Per site: Argex, HYE, H2O Kantoor, Sterhoek.' },
+  { code:'F-NP-011', titel:'EHBO-Hulpverleners per site',                  gebruiker:'Alle medewerkers',        omschr:'Overzicht EHBO-hulpverleners per afdeling bij Argex.' },
+  { code:'F-NP-012', titel:'Leden Crisis Management Team & vervangers',    gebruiker:'CMT',                     omschr:'CMT per site (Argex, HYE, Sterhoek, Bremcon).' },
+];
+
+const NOODNUMMERS_EXT_FULL = [
+  { cat:'🚨 Algemeen',      label:'Hulpdiensten (brandweer/ambulance)',    nr:'100 of 112',      urgent:true  },
+  { cat:'🚨 Algemeen',      label:'Politie',                               nr:'101',             urgent:true  },
+  { cat:'🚨 Algemeen',      label:'Rode Kruis',                            nr:'105',             urgent:true  },
+  { cat:'🚨 Algemeen',      label:'Anti-gifcentrum',                       nr:'070/245.245',     urgent:true  },
+  { cat:'🚨 Algemeen',      label:'Brandwondencentrum',                    nr:'09/332.34.90',    urgent:true  },
+  { cat:'🚒 Brandweer',     label:'Brandweer Zone Waasland',               nr:'03 777 71 72',    urgent:false },
+  { cat:'🏭 Buurtbedrijven',label:'WAF',                                   nr:'03 744 09 08',    urgent:false },
+  { cat:'🏭 Buurtbedrijven',label:'Roegiers',                              nr:'03 744 07 44',    urgent:false },
+  { cat:'🏛️ Overheid',      label:'Civiele Bescherming (Fed. BZ)',          nr:'03/653.24.22',    urgent:false },
+  { cat:'🏛️ Overheid',      label:'Controlatom (Ioniserende Straling)',     nr:'02/674.51.20',    urgent:false },
+  { cat:'🏛️ Overheid',      label:'FANC (Nucleaire Controle)',              nr:'02/289.21.11',    urgent:false },
+  { cat:'🏛️ Overheid',      label:'Milieu-inspectie Antwerpen',             nr:'03/224.64.25',    urgent:false },
+  { cat:'🏛️ Overheid',      label:'Milieu-inspectie Oost-Vlaanderen',       nr:'09/276.22.00',    urgent:false },
+  { cat:'🏛️ Overheid',      label:'Toezicht Welzijn op het Werk – Oost-Vl.',nr:'09/268.63.30',   urgent:false },
+  { cat:'🏛️ Overheid',      label:'Gouverneur Provincie Oost-Vlaanderen',   nr:'09/267.80.00',   urgent:false },
+  { cat:'⚡ Nutsbedrijven', label:'Eneco België (Elektriciteit)',            nr:'078 156 262',    urgent:false },
+  { cat:'⚡ Nutsbedrijven', label:'Essent Belgium (Gas)',                    nr:'078 15 79 79',   urgent:false },
+  { cat:'⚡ Nutsbedrijven', label:'VMW (Watervoorziening)',                  nr:'09/240.91.11',   urgent:false },
+  { cat:'⚡ Nutsbedrijven', label:'Ontmijningsdienst Defensie',              nr:'051/70.80.80',   urgent:false },
+  { cat:'🦺 Preventie',     label:'IDEWE – Externe Dienst Preventie',       nr:'03 218 83 83',   urgent:false },
+  { cat:'🏥 Ziekenhuizen',  label:'GZA Sint-Augustinus',                    nr:'03 443 30 11',   urgent:false },
+  { cat:'🏥 Ziekenhuizen',  label:'GZA Sint-Vincentius',                    nr:'03 285 20 00',   urgent:false },
+  { cat:'🏥 Ziekenhuizen',  label:'AZ Nikolaas',                            nr:'03 760 60 60',   urgent:false },
+];
+
+function ModNoodplan() {
+  const [tab, setTab] = useState('melden');
+  const [extCateg, setExtCateg] = useState('🚨 Algemeen');
+  const [ehboQ, setEhboQ] = useState('');
+
+  const catsList = [...new Set(NOODNUMMERS_EXT_FULL.map(n => n.cat))];
+  const filteredEhbo = EHBO.filter(e =>
+    e.naam.toLowerCase().includes(ehboQ.toLowerCase()) ||
+    e.afd.toLowerCase().includes(ehboQ.toLowerCase())
+  );
+  const afdKleur = { 'Productie':C.acc, 'Hoofdbureau':C.blue, 'Zeefgebouw':C.pur, 'Labo':C.grn, 'Atelier/Onderhoud':C.yel, 'Opzak/Oud magazijn':C.dim };
+
+  const TABS_NP = [
+    {id:'melden', label:'🚨 Incident melden'},
+    {id:'cmt',    label:'👥 CMT'},
+    {id:'evac',   label:'🏃 Evacuatie'},
+    {id:'ehbo',   label:'🏥 EHBO'},
+    {id:'nummers',label:'📞 Telefoonnummers'},
+    {id:'forms',  label:'📋 Formulieren F-NP'},
+  ];
+
   return (
-    <div className="fu">
-      <SectionHead sub="Openbaar voor alle medewerkers — CPBW verslagen Zwijndrecht">CPBW Vergadering</SectionHead>
-      <Card style={{background:HM.greenLight,border:`1px solid ${HM.green}33`,marginBottom:18}}>
-        <div style={{fontSize:12,color:HM.greenDark}}>ℹ Het Comité voor Preventie en Bescherming op het Werk vergadert 4x per jaar. Alle verslagen zijn raadpleegbaar voor alle medewerkers van Heidelberg Materials Zwijndrecht.</div>
-      </Card>
-      {COMITE.map(v=>(
-        <Card key={v.id} className="rh" onClick={()=>setOpen(open===v.id?null:v.id)} style={{marginBottom:8}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:open===v.id?10:0}}>
-            <div>
-              <div style={{fontSize:14,fontWeight:700,color:HM.gray900}}>{v.titel}</div>
-              <div style={{fontSize:12,color:HM.gray500,marginTop:2}}>📅 {v.datum}</div>
-            </div>
-            <span style={{color:HM.gray400}}>{open===v.id?"▲":"▼"}</span>
+    <div>
+      {/* Page header met rode emergency balk */}
+      <div style={{background:C.redBg,border:`1px solid ${C.red}44`,borderRadius:10,padding:'12px 18px',marginBottom:20,display:'flex',alignItems:'center',gap:24,flexWrap:'wrap'}}>
+        <div style={{fontFamily:C.M,fontSize:11,fontWeight:700,color:C.red,letterSpacing:2,textTransform:'uppercase'}}>🚨 Noodnummers</div>
+        {[['Intern',  '03/250.15.15'],['Meldkamer productie','0497/51.50.95'],['Buiten ktu','0473/77.99.86'],['Hulpdiensten','112']].map(([l,n])=>(
+          <div key={l} style={{display:'flex',gap:8,alignItems:'center'}}>
+            <span style={{fontSize:11,color:'#94a3b8'}}>{l}:</span>
+            <span style={{fontFamily:C.M,fontSize:14,fontWeight:700,color:'#fff'}}>{n}</span>
           </div>
-          {open===v.id && (
-            <div style={{borderTop:`1px solid ${HM.gray100}`,paddingTop:10}}>
-              {v.punten.map((p,i)=>(
-                <div key={i} style={{fontSize:13,color:HM.gray700,padding:"6px 0",borderBottom:i<v.punten.length-1?`1px solid ${HM.gray100}`:"none",display:"flex",gap:8}}>
-                  <span style={{color:HM.green,fontWeight:700,flexShrink:0}}>{i+1}.</span>{p}
+        ))}
+      </div>
+
+      <HDR title="Noodplan & Veiligheid" sub="Meldprocedure, CMT, evacuatie, EHBO en nooddocumenten — F-NP-001 t/m F-NP-012" />
+
+      {/* Sub-tabs */}
+      <div style={{display:'flex',gap:4,overflowX:'auto',paddingBottom:2,marginBottom:20,borderBottom:`1px solid ${C.bdr}`}}>
+        {TABS_NP.map(t => (
+          <button key={t.id} onClick={()=>setTab(t.id)} style={{padding:'8px 14px',borderRadius:'6px 6px 0 0',border:'none',fontSize:12,fontWeight:600,fontFamily:C.F,cursor:'pointer',background:tab===t.id?C.card:'transparent',color:tab===t.id?C.acc:C.dim,borderBottom:tab===t.id?`2px solid ${C.acc}`:'2px solid transparent',whiteSpace:'nowrap',transition:'all .15s'}}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ── TAB: MELDEN ── */}
+      {tab === 'melden' && (
+        <div style={{display:'grid',gridTemplateColumns:'1.3fr 1fr',gap:20}}>
+          <Card>
+            <div style={{fontSize:14,fontWeight:700,color:C.txt,marginBottom:4}}>Hoe een calamiteit melden — F-NP-008</div>
+            <div style={{fontSize:12,color:C.dim,marginBottom:16}}>Gebruik methodes in volgorde van voorkeur en situatie</div>
+            {MELD_STAPPEN.map(s => (
+              <div key={s.nr} style={{display:'flex',gap:14,alignItems:'flex-start',padding:'12px 0',borderBottom:`1px solid ${C.bdr}33`}}>
+                <div style={{width:26,height:26,borderRadius:13,background:C.mut,border:`1px solid ${C.bdrL}`,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:C.M,fontSize:12,fontWeight:700,color:C.acc,flexShrink:0,marginTop:2}}>{s.nr}</div>
+                <div style={{flex:1}}>
+                  <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4,flexWrap:'wrap'}}>
+                    <span style={{fontSize:13,fontWeight:600,color:C.txt}}>{s.actie}</span>
+                    <span style={{fontSize:10,fontWeight:700,padding:'2px 7px',borderRadius:4,background:s.bg,color:s.kleur,border:`1px solid ${s.kleur}44`,letterSpacing:.5}}>{s.type}</span>
+                  </div>
+                  <div style={{fontFamily:C.M,fontSize:13,color:s.urgent?C.red:C.acc,fontWeight:600}}>{s.detail}</div>
+                </div>
+              </div>
+            ))}
+          </Card>
+          <div style={{display:'flex',flexDirection:'column',gap:12}}>
+            <Card>
+              <div style={{fontSize:13,fontWeight:700,color:C.txt,marginBottom:10}}>✅ Welke info doorgeven?</div>
+              {['Je naam','Locatie van het incident (exact)','Type incident (brand, lek, ongeval…)','Aantal slachtoffers en hun toestand','Beste toegangsroute voor hulpdiensten'].map((item,i)=>(
+                <div key={i} style={{display:'flex',gap:8,marginBottom:7,alignItems:'flex-start'}}>
+                  <span style={{color:C.grn,fontWeight:700,flexShrink:0}}>◆</span>
+                  <span style={{fontSize:13,color:C.dim,lineHeight:1.5}}>{item}</span>
+                </div>
+              ))}
+            </Card>
+            <Card>
+              <div style={{fontSize:13,fontWeight:700,color:C.txt,marginBottom:10}}>⚠️ Wat doen na de melding?</div>
+              {['Blijf ter plaatse indien veilig, voor verdere info','Start ENKEL eerste interventie als opgeleid + veilig','Breng jezelf en anderen NIET in gevaar'].map((item,i)=>(
+                <div key={i} style={{display:'flex',gap:8,marginBottom:7}}>
+                  <span style={{color:C.acc,flexShrink:0}}>→</span>
+                  <span style={{fontSize:13,color:C.dim,lineHeight:1.5}}>{item}</span>
+                </div>
+              ))}
+            </Card>
+            <div style={{background:C.redBg,border:`1px solid ${C.red}44`,borderRadius:10,padding:'14px 16px'}}>
+              <div style={{fontFamily:C.M,fontSize:10,fontWeight:700,color:C.red,letterSpacing:1,textTransform:'uppercase',marginBottom:8}}>🚨 Wat is een calamiteit?</div>
+              <div style={{fontSize:13,color:C.yel,lineHeight:1.6}}>Brand · Ontploffing · Ernstig arbeidsongeval · Chemisch lek · Terreurdreiging · Reanimatie</div>
+              <div style={{fontSize:12,color:C.dim,marginTop:8,fontStyle:'italic'}}>Een onverwachte ernstige gebeurtenis met potentieel gevaar voor personen, milieu of installaties.</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB: CMT ── */}
+      {tab === 'cmt' && (
+        <div>
+          <div style={{background:`${C.blue}18`,border:`1px solid ${C.blue}33`,borderRadius:8,padding:'10px 14px',marginBottom:20,fontSize:12,color:C.dim}}>
+            ℹ️ Samenstelling CMT kan variëren afhankelijk van de locatie, getroffen onderdeel en beschikbaarheid. Crisislokaal: <strong style={{color:C.txt}}>Riverside</strong>.
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(320px,1fr))',gap:12,marginBottom:24}}>
+            {CMT.map((lid,i)=>{
+              const icons = ['🏛️','🏭','⚙️','🦺','📊'];
+              return (
+                <Card key={i} style={{display:'flex',gap:14,alignItems:'flex-start'}}>
+                  <div style={{width:40,height:40,borderRadius:8,background:C.panel,border:`1px solid ${C.bdrL}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,flexShrink:0}}>{icons[i]}</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:10,color:C.dim,textTransform:'uppercase',letterSpacing:.5,marginBottom:3}}>{lid.functie}</div>
+                    <div style={{fontSize:14,fontWeight:700,color:C.txt,marginBottom:5}}>{lid.naam}</div>
+                    <div style={{fontFamily:C.M,fontSize:13,color:C.acc,fontWeight:600}}>{lid.gsm}</div>
+                    {lid.vervanger !== '—' && (
+                      <div style={{marginTop:8,paddingTop:8,borderTop:`1px solid ${C.bdr}`,fontSize:12,color:C.dim}}>
+                        Vervanger: <span style={{color:C.txt}}>{lid.vervanger}</span>
+                        <span style={{fontFamily:C.M,color:C.dim,marginLeft:8,fontSize:11}}>{lid.gsmV}</span>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Taakverdeling */}
+          <div style={{fontSize:12,fontWeight:700,color:C.dim,letterSpacing:'.06em',textTransform:'uppercase',marginBottom:12}}>Taakverdeling CMT — F-NP-007</div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:12}}>
+            {[
+              {rol:'🏛️ Voorzitter (MD)',taken:['Leiding nemen over CMT','Beslissen over evacuatie buurtbedrijven','Communicatie met overheidsdiensten','Persverklaring opstellen','Beslissen over toelaten media op terrein']},
+              {rol:'🏭 Operations / Plant Manager',taken:['Coördinatie met interventieleider','Beslissingen doorgeven aan interventie','Situatie opvolgen op whiteboard']},
+              {rol:'📊 Finance & Control Manager',taken:['Verwittigen belanghebbende partijen','Raadplegen lijsten externe nummers']},
+              {rol:'🦺 IDPBW Manager (Preventie)',taken:['Advies over welzijn en milieu','Contact omgevingsambtenaren/inspectie','Bijstand aan noodplanleider']},
+              {rol:'👥 HR Manager',taken:['Medewerkersgegevens beschikbaar stellen','Opvolging aanwezigheid verzamelplaats','Familie slachtoffers verwittigen','Opvang personeel en familie regelen','Receptie bemand houden','Ziekenhuisinformatie bijhouden']},
+            ].map((g,i)=>(
+              <Card key={i}>
+                <div style={{fontSize:12,fontWeight:700,color:C.acc,marginBottom:10}}>{g.rol}</div>
+                {g.taken.map((t,j)=>(
+                  <div key={j} style={{display:'flex',gap:8,marginBottom:6}}>
+                    <span style={{width:16,height:16,border:`1px solid ${C.bdrL}`,borderRadius:3,flexShrink:0,marginTop:1,display:'flex',alignItems:'center',justifyContent:'center',fontSize:9,color:C.dim}}>☐</span>
+                    <span style={{fontSize:12,color:C.dim,lineHeight:1.5}}>{t}</span>
+                  </div>
+                ))}
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB: EVACUATIE ── */}
+      {tab === 'evac' && (
+        <div>
+          <div style={{fontSize:12,fontWeight:700,color:C.dim,letterSpacing:'.06em',textTransform:'uppercase',marginBottom:14}}>Evacuatieverantwoordelijken — Argex Kleigebouw Burcht</div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:24}}>
+            {EVACUATIE.map((z,i)=>{
+              const kleur = [C.blue,C.acc,C.pur,C.grn,C.red,C.yel][i];
+              return (
+                <Card key={i} style={{borderLeft:`3px solid ${kleur}`}}>
+                  <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:10}}>
+                    <div style={{width:8,height:8,borderRadius:4,background:kleur}}/>
+                    <span style={{fontWeight:700,fontSize:13,color:C.txt}}>{z.zone}</span>
+                  </div>
+                  <div style={{fontSize:10,color:C.dim,textTransform:'uppercase',letterSpacing:.5,marginBottom:3}}>Hoofdverantwoordelijke</div>
+                  <div style={{fontSize:13,fontWeight:600,color:C.txt,marginBottom:3}}>{z.hoofd}</div>
+                  <div style={{fontFamily:C.M,fontSize:13,color:C.acc,fontWeight:600,marginBottom:z.reserve!=='—'?12:0}}>{z.gsmH}</div>
+                  {z.reserve !== '—' && (
+                    <div style={{paddingTop:10,borderTop:`1px solid ${C.bdr}`}}>
+                      <div style={{fontSize:10,color:C.dim,textTransform:'uppercase',letterSpacing:.5,marginBottom:3}}>Reserve</div>
+                      <div style={{fontSize:12,color:'#94a3b8'}}>{z.reserve}</div>
+                      <div style={{fontFamily:C.M,fontSize:12,color:C.dim}}>{z.gsmR}</div>
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+            <Card style={{borderLeft:`3px solid ${C.red}`,background:C.redBg}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:10}}>
+                <div style={{width:8,height:8,borderRadius:4,background:C.red}}/>
+                <span style={{fontWeight:700,fontSize:13,color:C.txt}}>🚒 Opwachten Brandweer</span>
+              </div>
+              <div style={{fontSize:10,color:C.dim,textTransform:'uppercase',letterSpacing:.5,marginBottom:3}}>Hoofdverantwoordelijke</div>
+              <div style={{fontSize:13,fontWeight:600,color:C.txt,marginBottom:3}}>Nicolas Snoeck</div>
+              <div style={{fontFamily:C.M,fontSize:13,color:C.acc,fontWeight:600,marginBottom:12}}>+32 486 02 02 33</div>
+              <div style={{paddingTop:10,borderTop:`1px solid ${C.red}33`}}>
+                <div style={{fontSize:10,color:C.dim,textTransform:'uppercase',letterSpacing:.5,marginBottom:3}}>Reserve</div>
+                <div style={{fontSize:12,color:'#94a3b8'}}>Belinda Vanderhallen</div>
+                <div style={{fontFamily:C.M,fontSize:12,color:C.dim}}>+32 497 58 38 21</div>
+              </div>
+            </Card>
+          </div>
+
+          {/* Aanwezigheidscontrole */}
+          <div style={{fontSize:12,fontWeight:700,color:C.dim,letterSpacing:'.06em',textTransform:'uppercase',marginBottom:12}}>Aanwezigheidscontrole bij evacuatie — F-NP-002</div>
+          <Card>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:16}}>
+              {[{l:'Registratielijst ontvangen?',type:'radio'},{l:'Verwachte aanwezigen',type:'input'},{l:'Effectief aanwezig',type:'input'},{l:'Aantal vermisten',type:'input'},{l:'Tijdstip doorgeven aan Plant Mgr',type:'input'}].map((f,i)=>(
+                <div key={i}>
+                  <div style={{fontSize:10,color:C.dim,fontFamily:C.M,textTransform:'uppercase',letterSpacing:1,marginBottom:4}}>{f.l}</div>
+                  {f.type==='radio'
+                    ? <div style={{display:'flex',gap:12,marginTop:4}}>{['Ja','Nee'].map(v=><label key={v} style={{display:'flex',alignItems:'center',gap:5,fontSize:13,color:C.dim,cursor:'pointer'}}><input type="radio" name={`radio${i}`}/>{v}</label>)}</div>
+                    : <input style={{width:'100%',padding:'7px 10px',background:C.panel,border:`1px solid ${C.bdr}`,borderRadius:6,color:C.txt,fontSize:13,fontFamily:C.F,outline:'none',marginTop:4}} placeholder="—"/>
+                  }
                 </div>
               ))}
             </div>
-          )}
-        </Card>
-      ))}
+            <div style={{marginTop:14,padding:'10px 12px',background:C.panel,borderRadius:6,fontSize:12,color:C.dim}}>
+              ℹ️ Ingevuld formulier bewaren als bijlage bij incidentrapport (F-NP-002)
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* ── TAB: EHBO ── */}
+      {tab === 'ehbo' && (
+        <div>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}>
+            <div style={{fontSize:12,fontWeight:700,color:C.dim,letterSpacing:'.06em',textTransform:'uppercase'}}>EHBO Hulpverleners — Argex ({EHBO.length} personen)</div>
+            <input value={ehboQ} onChange={e=>setEhboQ(e.target.value)} placeholder="Zoek naam of afdeling..." style={{padding:'7px 12px',background:C.card,border:`1px solid ${C.bdr}`,borderRadius:6,color:C.txt,fontSize:12,fontFamily:C.F,outline:'none',width:220}}/>
+          </div>
+          <Tbl
+            cols={['#','Naam','Afdeling','GSM']}
+            rows={filteredEhbo.map((e,i)=>{
+              const kleur = afdKleur[e.afd] || C.dim;
+              return [
+                <span style={{color:C.dim,fontFamily:C.M,fontSize:11}}>{String(i+1).padStart(2,'0')}</span>,
+                <span style={{fontWeight:600,color:C.txt}}>{e.naam}</span>,
+                <span style={{display:'inline-flex',padding:'2px 8px',borderRadius:4,fontSize:11,fontWeight:600,background:kleur+'18',color:kleur,border:`1px solid ${kleur}33`}}>{e.afd}</span>,
+                e.gsm ? <span style={{fontFamily:C.M,fontSize:12,color:C.grn}}>{e.gsm}</span> : <span style={{color:C.mut}}>—</span>,
+              ];
+            })}
+          />
+          <div style={{marginTop:16,display:'flex',gap:8,flexWrap:'wrap'}}>
+            {Object.entries(EHBO.reduce((a,e)=>({...a,[e.afd]:(a[e.afd]||0)+1}),{})).sort((a,b)=>b[1]-a[1]).map(([afd,n])=>{
+              const k = afdKleur[afd]||C.dim;
+              return <div key={afd} style={{background:k+'18',border:`1px solid ${k}33`,borderRadius:6,padding:'6px 12px',display:'flex',gap:8,alignItems:'center'}}>
+                <span style={{fontSize:13,color:k,fontWeight:700}}>{n}</span>
+                <span style={{fontSize:12,color:C.dim}}>{afd}</span>
+              </div>;
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB: NUMMERS ── */}
+      {tab === 'nummers' && (
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20}}>
+          {/* Intern */}
+          <div>
+            <div style={{fontSize:12,fontWeight:700,color:C.acc,textTransform:'uppercase',letterSpacing:'.06em',marginBottom:12}}>Interne contactpersonen — F-NP-004</div>
+            <div style={{background:C.card,border:`1px solid ${C.bdr}`,borderRadius:8,overflow:'hidden'}}>
+              {NOODNUMMERS_INT.map((n,i)=>(
+                <div key={i} style={{padding:'11px 14px',borderBottom:i<NOODNUMMERS_INT.length-1?`1px solid ${C.bdr}33`:'',display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
+                  <div>
+                    <div style={{fontSize:12,fontWeight:600,color:C.txt}}>{n.label}</div>
+                    <div style={{fontSize:11,color:C.dim,marginTop:2}}>{n.note}</div>
+                  </div>
+                  <span style={{fontFamily:C.M,fontSize:13,color:C.acc,fontWeight:600,whiteSpace:'nowrap'}}>{n.nr}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{marginTop:8,fontSize:11,color:C.dim+'88',padding:'0 4px'}}>Indien eerste contactpersoon niet bereikbaar → volgende op de lijst contacteren</div>
+          </div>
+
+          {/* Extern */}
+          <div>
+            <div style={{fontSize:12,fontWeight:700,color:C.red,textTransform:'uppercase',letterSpacing:'.06em',marginBottom:12}}>Externe nummers — F-NP-005</div>
+            <div style={{display:'flex',gap:5,flexWrap:'wrap',marginBottom:10}}>
+              {catsList.map(c=>(
+                <button key={c} onClick={()=>setExtCateg(c)} style={{padding:'3px 10px',borderRadius:4,fontSize:11,fontWeight:600,cursor:'pointer',border:`1px solid ${extCateg===c?C.acc:C.bdr}`,background:extCateg===c?C.accBg:C.card,color:extCateg===c?C.acc:C.dim,fontFamily:C.F}}>
+                  {c}
+                </button>
+              ))}
+            </div>
+            <div style={{background:C.card,border:`1px solid ${C.bdr}`,borderRadius:8,overflow:'hidden'}}>
+              {NOODNUMMERS_EXT_FULL.filter(n=>n.cat===extCateg).map((n,i,arr)=>(
+                <div key={i} style={{padding:'11px 14px',borderBottom:i<arr.length-1?`1px solid ${C.bdr}33`:'',display:'flex',justifyContent:'space-between',gap:12,background:n.urgent?C.redBg:'transparent'}}>
+                  <div style={{display:'flex',alignItems:'center',gap:8}}>
+                    {n.urgent && <div style={{width:6,height:6,borderRadius:3,background:C.red,flexShrink:0}}/>}
+                    <span style={{fontSize:12,fontWeight:n.urgent?600:400,color:n.urgent?C.yel:C.txt}}>{n.label}</span>
+                  </div>
+                  <span style={{fontFamily:C.M,fontSize:13,color:n.urgent?C.red:C.acc,fontWeight:700,whiteSpace:'nowrap'}}>{n.nr}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB: FORMULIEREN ── */}
+      {tab === 'forms' && (
+        <div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:10,marginBottom:24}}>
+            {FORMULIEREN_NP.map((f,i)=>(
+              <div key={i} style={{background:C.card,border:`1px solid ${C.bdr}`,borderRadius:8,padding:'14px 16px',cursor:'pointer',transition:'border-color .15s'}}
+                onMouseEnter={e=>e.currentTarget.style.borderColor=C.acc+'44'}
+                onMouseLeave={e=>e.currentTarget.style.borderColor=C.bdr}>
+                <div style={{fontFamily:C.M,fontSize:10,fontWeight:700,color:C.acc,letterSpacing:1,marginBottom:6,textTransform:'uppercase'}}>{f.code}</div>
+                <div style={{fontSize:13,fontWeight:600,color:C.txt,marginBottom:6,lineHeight:1.4}}>{f.titel}</div>
+                <div style={{fontSize:12,color:C.dim,lineHeight:1.5,marginBottom:8}}>{f.omschr}</div>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                  <span style={{fontSize:10,color:C.dim,fontFamily:C.M}}>👤 {f.gebruiker}</span>
+                  <span style={{fontSize:11,color:C.grn,fontFamily:C.M,fontWeight:600}}>● Beschikbaar</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Crisislokaal faciliteiten */}
+          <div style={{fontSize:12,fontWeight:700,color:C.dim,letterSpacing:'.06em',textTransform:'uppercase',marginBottom:12}}>Faciliteiten Crisislokaal Riverside — F-NP-006</div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))',gap:12}}>
+            {[
+              {cat:'⚙️ Algemene voorzieningen',items:['Vergadertafel met voldoende zitplaatsen','Whiteboard met stiften en wisser','Laptop of PC met netwerkverbinding','Telefoon met externe lijn','Printer en papier beschikbaar']},
+              {cat:'📡 Communicatiemiddelen',items:['Walkie-talkies opgeladen en klaar','Lijst interne noodnummers (F-NP-004)','Lijst externe noodnummers (F-NP-005)','Perscontactlijst','Nood-GSM (indien beschikbaar)']},
+              {cat:'📋 Documentatie',items:['Noodplan (digitale en papieren versie)','Siteplan en interventieplan brandweer','Logboek / Notitieboek voor verslaggeving','Formulieren F-NP-001 t.e.m. F-NP-050','Pennen, markers, papier']},
+              {cat:'🔌 Praktische voorzieningen',items:['Drinkwater / koffie / thee','EHBO-kist in de nabijheid','Voldoende verlichting en verluchting','Stopcontacten en verlengkabels']},
+            ].map((g,i)=>(
+              <Card key={i}>
+                <div style={{fontSize:12,fontWeight:700,color:C.txt,marginBottom:10}}>{g.cat}</div>
+                {g.items.map((item,j)=>(
+                  <div key={j} style={{display:'flex',gap:8,marginBottom:6}}>
+                    <span style={{width:15,height:15,border:`1px solid ${C.bdrL}`,borderRadius:3,flexShrink:0,marginTop:1}}/>
+                    <span style={{fontSize:12,color:C.dim,lineHeight:1.5}}>{item}</span>
+                  </div>
+                ))}
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-// ─── INSPECTIE ─────────────────────────────────────────────────────────────────
-function Inspectie() {
-  const ITEMS = [
-    {cat:"Orde & netheid",          punt:"Gangpaden vrij van obstakels"},
-    {cat:"Orde & netheid",          punt:"Geen olie of vloeistofplassen op de vloer"},
-    {cat:"Brandveiligheid",         punt:"Brandblussers zichtbaar en vrij toegankelijk"},
-    {cat:"Brandveiligheid",         punt:"Nooduitgangen gemarkeerd en niet geblokkeerd"},
-    {cat:"Machinebeveiliging",      punt:"Alle machines hebben actieve veiligheidskapjes"},
-    {cat:"Machinebeveiliging",      punt:"Gereedschap opgeruimd na gebruik"},
-    {cat:"Rijveiligheid",           punt:"Rijpaden vrij en correct gesignaliseerd"},
-    {cat:"Rijveiligheid",           punt:"Voetganger/voertuigscheiding aanwezig en zichtbaar"},
-    {cat:"PBM's",                   punt:"PBM's beschikbaar en in goede staat op de werkpost"},
-    {cat:"PBM's",                   punt:"Medewerkers dragen verplichte PBM's in aangewezen zones"},
-    {cat:"Noodvoorzieningen",       punt:"AED aanwezig en batterijindicator groen"},
-    {cat:"Noodvoorzieningen",       punt:"EHBO-kit volledig en niet vervallen"},
-  ];
-  const [its,setIts]=useState(ITEMS.map(i=>({...i,ok:null})));
-  const [loc,setLoc]=useState(""); const [klaar,setKlaar]=useState(false);
-  const toggle=(i,v)=>setIts(p=>p.map((x,j)=>j===i?{...x,ok:v}:x));
-  const inv=its.filter(x=>x.ok!==null).length;
-  const score=Math.round((its.filter(x=>x.ok===true).length/its.length)*100);
-  const cats=[...new Set(its.map(i=>i.cat))];
-
-  if(klaar) return (
-    <div className="fu">
-      <SectionHead>Inspectie Rapport</SectionHead>
-      <Card style={{textAlign:"center",marginBottom:14,borderTop:`4px solid ${score>=80?HM.green:score>=50?HM.amber:HM.red}`}}>
-        <div style={{fontSize:40,marginBottom:6}}>{score>=80?"✅":score>=50?"⚠":"🔴"}</div>
-        <div style={{fontFamily:"'Source Serif 4',serif",fontSize:28,fontWeight:800,color:score>=80?HM.green:score>=50?HM.amber:HM.red}}>{score}%</div>
-        <div style={{fontSize:12,color:HM.gray500,marginTop:3}}>{loc||"Locatie niet opgegeven"} · {new Date().toLocaleDateString("nl-BE")} · Heidelberg Materials {SITE_SHORT}</div>
-      </Card>
-      {its.filter(x=>x.ok===false).length>0 && (
-        <Card style={{borderLeft:`4px solid ${HM.red}`,marginBottom:12}}>
-          <div style={{fontSize:13,fontWeight:700,color:HM.gray900,marginBottom:8}}>Verbeterpunten</div>
-          {its.filter(x=>x.ok===false).map((x,i)=><div key={i} style={{fontSize:12,color:HM.red,padding:"5px 0",borderBottom:`1px solid ${HM.gray100}`}}>✗ {x.punt}</div>)}
-        </Card>
-      )}
-      <Btn onClick={()=>{setIts(ITEMS.map(i=>({...i,ok:null})));setKlaar(false);setLoc("");}}>+ Nieuwe inspectie</Btn>
-    </div>
-  );
-
+// ═══════════════════════════════════════════════════════════════
+// MOBIELE APPS
+// ═══════════════════════════════════════════════════════════════
+function MobileWrap({ children, onLogout }) {
   return (
-    <div className="fu">
-      <SectionHead sub="Werkplaatsinspectie uitvoeren en registreren">Werkplaatsinspectie</SectionHead>
-      <input value={loc} onChange={e=>setLoc(e.target.value)} placeholder="Locatie / afdeling (bijv. Hal 3 — Productie)" style={{width:"100%",border:`1.5px solid ${HM.gray300}`,borderRadius:7,padding:"10px 13px",color:HM.gray900,fontSize:13,marginBottom:14}}/>
-      <div style={{display:"flex",justifyContent:"space-between",marginBottom:14,fontSize:12,color:HM.gray500}}>
-        <span>{inv}/{its.length} ingevuld</span>
-        <div style={{height:5,width:100,background:HM.gray100,borderRadius:3,overflow:"hidden",alignSelf:"center"}}>
-          <div style={{height:"100%",width:`${(inv/its.length)*100}%`,background:HM.green,transition:"width .3s"}}/>
+    <div style={{ minHeight:'100vh', background:C.bg, display:'flex', justifyContent:'center', alignItems:'flex-start', padding:'20px 0', fontFamily:C.F }}>
+      <GS />
+      <div style={{ width:390, background:C.panel, borderRadius:24, border:`1px solid ${C.bdrL}`, overflow:'hidden', boxShadow:'0 40px 80px rgba(0,0,0,.6)', minHeight:740, display:'flex', flexDirection:'column', position:'relative' }}>
+        {children}
+        <div style={{ position:'absolute', bottom:0, left:0, right:0, padding:'8px 0 4px', background:C.panel, borderTop:`1px solid ${C.bdr}`, textAlign:'center' }}>
+          <button onClick={onLogout} style={{ fontSize:12, color:C.dim, background:'transparent', border:'none', cursor:'pointer' }}>↩ Uitloggen</button>
         </div>
       </div>
-      {cats.map(cat=>(
-        <div key={cat} style={{marginBottom:14}}>
-          <div style={{fontSize:11,fontWeight:700,color:HM.gray500,letterSpacing:".08em",textTransform:"uppercase",marginBottom:7}}>{cat}</div>
-          {its.map((item,i)=> item.cat===cat && (
-            <Card key={i} style={{marginBottom:6,display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 14px",background:item.ok===true?HM.greenLight:item.ok===false?HM.redLight:HM.white,borderColor:item.ok===true?HM.green+"44":item.ok===false?HM.red+"44":HM.gray200}}>
-              <div style={{fontSize:13,color:HM.gray800,flex:1,paddingRight:10}}>{item.punt}</div>
-              <div style={{display:"flex",gap:5,flexShrink:0}}>
-                {[true,false,null].map((v,j)=>(
-                  <button key={j} onClick={()=>toggle(i,v)} style={{padding:"5px 10px",borderRadius:5,border:`1.5px solid ${item.ok===v?v===true?HM.green:v===false?HM.red:"#888":HM.gray200}`,cursor:"pointer",fontFamily:"inherit",fontSize:11,fontWeight:700,background:item.ok===v?v===true?HM.green:v===false?HM.red:"#888":"transparent",color:item.ok===v?"#fff":HM.gray500}}>
-                    {v===true?"OK":v===false?"NOK":"—"}
+    </div>
+  );
+}
+
+// ─── MOBIEL: WERKNEMER ───────────────────────────────────────
+function MobWerknemer({ onLogout }) {
+  const [screen, setScreen] = useState('home');
+  const tabs = [{id:'home',icon:'🏠',l:'Home'},{id:'taken',icon:'☑️',l:'Taken'},{id:'start',icon:'▶️',l:'Controle'},{id:'melding',icon:'⚠️',l:'Melding'},{id:'docs',icon:'📁',l:'Docs'}];
+
+  return (
+    <MobileWrap onLogout={onLogout}>
+      {/* Status bar */}
+      <div style={{ padding:'14px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+        <span style={{ fontSize:12, color:C.dim, fontFamily:C.M }}>09:47</span>
+        <span style={{ fontSize:12, color:C.dim }}>Argex OPS</span>
+      </div>
+
+      {/* Content */}
+      <div style={{ flex:1, overflowY:'auto', padding:'16px 20px 70px' }}>
+        {screen === 'home' && (
+          <div>
+            <div style={{ marginBottom:20 }}>
+              <div style={{ fontSize:18, fontWeight:700, color:C.txt }}>Goedemorgen, Kevin 👋</div>
+              <div style={{ fontSize:13, color:C.dim, marginTop:2 }}>Avonddienst — 14:00 tot 22:00</div>
+            </div>
+            <Card style={{ background:C.accBg, border:`1px solid ${C.acc}44`, marginBottom:14 }}>
+              <div style={{ fontSize:12, color:C.acc, fontWeight:600, marginBottom:4 }}>JOUW SHIFT VANDAAG</div>
+              <div style={{ fontSize:15, fontWeight:700, color:C.txt }}>14-22  |  Zeefgebouw</div>
+              <div style={{ fontSize:12, color:C.dim, marginTop:4 }}>Ploegbaas: Marc Pieters</div>
+            </Card>
+            <Card style={{ marginBottom:14 }}>
+              <div style={{ fontSize:13, fontWeight:600, color:C.txt, marginBottom:10 }}>Openstaande taken</div>
+              {D.taken.filter(t=>t.aan.includes('Kevin')||t.aan.includes('Marc')).slice(0,3).map((t,i)=>(
+                <div key={i} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 0', borderBottom:i<2?`1px solid ${C.bdr}`:'' }}>
+                  <div style={{ width:8, height:8, borderRadius:4, background:t.status==='Afgerond'?C.grn:C.acc, flexShrink:0 }} />
+                  <span style={{ fontSize:13, color:t.status==='Afgerond'?C.dim:C.txt, flex:1, textDecoration:t.status==='Afgerond'?'line-through':'' }}>{t.titel}</span>
+                  {statBdg(t.status)}
+                </div>
+              ))}
+            </Card>
+            <Card>
+              <div style={{ fontSize:13, fontWeight:600, color:C.txt, marginBottom:10 }}>Snelkoppelingen</div>
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                {[{ico:'▶️',l:'Startcontrole'},{ ico:'⚠️',l:'Melding'},{ ico:'📋',l:'Ploegverslag'},{ ico:'🎓',l:'Opleiding'}].map((b,i)=>(
+                  <button key={i} style={{ padding:'14px 10px', background:C.panel, border:`1px solid ${C.bdr}`, borderRadius:10, cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:6 }}>
+                    <span style={{ fontSize:22 }}>{b.ico}</span>
+                    <span style={{ fontSize:12, color:C.dim, fontFamily:C.F }}>{b.l}</span>
                   </button>
                 ))}
               </div>
             </Card>
-          ))}
-        </div>
-      ))}
-      <Btn onClick={()=>setKlaar(true)} disabled={inv<its.length}>📊 Rapport genereren</Btn>
-      {inv<its.length && <span style={{fontSize:12,color:HM.gray500,marginLeft:10}}>Vul alle punten in</span>}
-    </div>
-  );
-}
+          </div>
+        )}
 
-// ─── NAV ──────────────────────────────────────────────────────────────────────
-const NAV = [
-  {id:"dashboard",   ico:"⊞", lbl:"Home",       roles:["admin","leidinggevende","medewerker","aannemer"]},
-  {id:"toolboxen",   ico:"🎬", lbl:"Toolboxen",  roles:["admin","leidinggevende","medewerker","aannemer"]},
-  {id:"opleidingen", ico:"🎓", lbl:"Opleiding",  roles:["admin","leidinggevende","medewerker"]},
-  {id:"bibliotheek", ico:"📚", lbl:"Biblio",     roles:["admin","leidinggevende","medewerker","aannemer"]},
-  {id:"contacten",   ico:"🩺", lbl:"EHBO",       roles:["admin","leidinggevende","medewerker","aannemer"]},
-  {id:"noodplan",    ico:"🚨", lbl:"Noodplan",   roles:["admin","leidinggevende","medewerker","aannemer"]},
-  {id:"incidenten",  ico:"⚠️", lbl:"Incident",   roles:["admin","leidinggevende","medewerker","aannemer"]},
-  {id:"comite",      ico:"📋", lbl:"Comité",     roles:["admin","leidinggevende","medewerker"]},
-  {id:"inspectie",   ico:"🔍", lbl:"Inspectie",  roles:["admin","leidinggevende"]},
-];
-const ROLE_LABELS = {admin:"Veiligheidscoördinator",leidinggevende:"Leidinggevende",medewerker:"Medewerker",aannemer:"Aannemer"};
-
-// ─── MAIN APP ─────────────────────────────────────────────────────────────────
-function MainApp({ user, onLogout }) {
-  const [tab,setTab]=useState("dashboard");
-  const nav = NAV.filter(n=>n.roles.includes(user.role));
-  const renderTab = () => {
-    switch(tab) {
-      case "dashboard":   return <Dashboard user={user} setTab={setTab}/>;
-      case "toolboxen":   return <Toolboxen/>;
-      case "opleidingen": return <Opleidingen user={user}/>;
-      case "bibliotheek": return <Bibliotheek/>;
-      case "contacten":   return <Contacten/>;
-      case "noodplan":    return <Noodplan/>;
-      case "incidenten":  return <Incidenten user={user}/>;
-      case "comite":      return <Comite/>;
-      case "inspectie":   return <Inspectie/>;
-      default:            return <Dashboard user={user} setTab={setTab}/>;
-    }
-  };
-  return (
-    <div style={{display:"flex",height:"100vh",background:HM.bg,fontFamily:"'Source Sans 3',sans-serif",color:HM.gray900}}>
-      <div style={{width:68,background:HM.greenDeep,display:"flex",flexDirection:"column",alignItems:"center",paddingTop:12,flexShrink:0}}>
-        <div style={{marginBottom:14}}><HLogo s={34}/></div>
-        <div style={{flex:1,display:"flex",flexDirection:"column",gap:1,width:"100%",padding:"0 5px",overflowY:"auto"}}>
-          {nav.map(n=>(
-            <button key={n.id} onClick={()=>setTab(n.id)} style={{width:"100%",display:"flex",flexDirection:"column",alignItems:"center",gap:2,padding:"8px 3px",borderRadius:8,border:"none",cursor:"pointer",fontFamily:"inherit",transition:"all .15s",background:tab===n.id?"rgba(255,255,255,0.18)":"transparent",marginBottom:1}}>
-              <span style={{fontSize:17}}>{n.ico}</span>
-              <span style={{fontSize:7.5,fontWeight:700,letterSpacing:".03em",textTransform:"uppercase",color:tab===n.id?HM.white:"rgba(255,255,255,0.45)"}}>{n.lbl.substring(0,7)}</span>
-            </button>
-          ))}
-        </div>
-        <div style={{padding:"10px 5px",borderTop:"1px solid rgba(255,255,255,0.12)",width:"100%",display:"flex",flexDirection:"column",alignItems:"center",gap:5}}>
-          <Av i={user.avatar} s={30} c={HM.white}/>
-          <button onClick={onLogout} style={{fontSize:7.5,color:"rgba(255,255,255,0.35)",background:"transparent",border:"none",cursor:"pointer",fontFamily:"inherit",textTransform:"uppercase",letterSpacing:".03em"}}>Afmelden</button>
-        </div>
-      </div>
-      <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
-        <div style={{height:50,background:HM.white,borderBottom:`1px solid ${HM.gray100}`,display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 22px",flexShrink:0,boxShadow:"0 1px 3px rgba(0,60,30,0.05)"}}>
+        {screen === 'taken' && (
           <div>
-            <span style={{fontFamily:"'Source Serif 4',serif",fontSize:15,fontWeight:800,color:HM.gray900}}>Heidelberg Safety</span>
-            <span style={{fontSize:12,color:HM.gray500,marginLeft:10}}>{SITE_SHORT}</span>
+            <div style={{ fontSize:18, fontWeight:700, color:C.txt, marginBottom:16 }}>Mijn taken</div>
+            {D.taken.map((t,i)=>(
+              <div key={i} style={{ background:C.card, border:`1px solid ${C.bdr}`, borderRadius:10, padding:14, marginBottom:8 }}>
+                <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:6 }}>
+                  <span style={{ fontSize:14, fontWeight:600, color:C.txt, flex:1 }}>{t.titel}</span>
+                  {statBdg(t.status)}
+                </div>
+                <div style={{ display:'flex', gap:10, fontSize:12, color:C.dim, marginBottom:t.foto?8:0 }}>
+                  <span>{t.afd}</span><span>•</span>{prioBdg(t.prio)}
+                </div>
+                {t.foto && t.status !== 'Afgerond' && (
+                  <Btn sm primary>📷 Foto toevoegen</Btn>
+                )}
+              </div>
+            ))}
           </div>
-          <div style={{display:"flex",alignItems:"center",gap:10}}>
-            <Tag label={ROLE_LABELS[user.role]}/>
-            <span style={{fontSize:13,color:HM.gray700,fontWeight:600}}>{user.name}</span>
-            <div style={{width:7,height:7,borderRadius:"50%",background:HM.green}}/>
+        )}
+
+        {screen === 'start' && (
+          <div>
+            <div style={{ fontSize:18, fontWeight:700, color:C.txt, marginBottom:16 }}>Startcontrole</div>
+            <Card style={{ marginBottom:14, background:C.accBg, border:`1px solid ${C.acc}44` }}>
+              <div style={{ fontSize:13, fontWeight:600, color:C.acc }}>Selecteer machine</div>
+              <select style={{ width:'100%', marginTop:8, padding:10, background:C.card, border:`1px solid ${C.bdr}`, borderRadius:6, color:C.txt, fontSize:13, fontFamily:C.F }}>
+                {['Draaitrommel 1','Draaitrommel 2','Koeltrommel','Zeefinstallatie','Verpakkingslijn'].map(m=><option key={m}>{m}</option>)}
+              </select>
+            </Card>
+            {['Veiligheidsafsluiting aanwezig','Noodstop bereikbaar','Smeerpunten op niveau','Geen abnormale geluiden','Persoonlijke beschermingsmiddelen aanwezig'].map((punt,i)=>(
+              <div key={i} style={{ background:C.card, border:`1px solid ${C.bdr}`, borderRadius:8, padding:14, marginBottom:8, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                <span style={{ fontSize:13, color:C.txt, flex:1 }}>{punt}</span>
+                <div style={{ display:'flex', gap:6 }}>
+                  <button style={{ padding:'5px 12px', borderRadius:5, border:`1px solid ${C.grn}55`, background:C.grnBg, color:C.grn, fontSize:12, fontWeight:700, fontFamily:C.F }}>OK</button>
+                  <button style={{ padding:'5px 12px', borderRadius:5, border:`1px solid ${C.bdr}`, background:'transparent', color:C.dim, fontSize:12, fontWeight:700, fontFamily:C.F }}>NOK</button>
+                </div>
+              </div>
+            ))}
+            <Btn primary>Controle opslaan</Btn>
           </div>
-        </div>
-        <div style={{flex:1,overflowY:"auto",padding:22}}>{renderTab()}</div>
+        )}
+
+        {screen === 'melding' && (
+          <div>
+            <div style={{ fontSize:18, fontWeight:700, color:C.txt, marginBottom:16 }}>Nieuwe melding</div>
+            {['Gevaarlijke situatie','Bijna-incident','EHBO','Arbeidsongeval'].map((t,i)=>(
+              <div key={i} style={{ background:C.card, border:`1px solid ${C.bdr}`, borderRadius:10, padding:16, marginBottom:8, cursor:'pointer', display:'flex', alignItems:'center', gap:12 }}
+                onMouseEnter={e=>e.currentTarget.style.borderColor=C.acc+'66'} onMouseLeave={e=>e.currentTarget.style.borderColor=C.bdr}>
+                <span style={{ fontSize:22 }}>{['⚠️','🚨','🩹','🏥'][i]}</span>
+                <span style={{ fontSize:14, color:C.txt, fontWeight:500 }}>{t}</span>
+                <span style={{ marginLeft:'auto', color:C.dim }}>›</span>
+              </div>
+            ))}
+            <div style={{ marginTop:8, background:C.mut, borderRadius:8, padding:12, fontSize:12, color:C.dim }}>
+              💡 Je kan anoniem melden via de schakelaar bij het invullen
+            </div>
+          </div>
+        )}
+
+        {screen === 'docs' && (
+          <div>
+            <div style={{ fontSize:18, fontWeight:700, color:C.txt, marginBottom:16 }}>Documenten</div>
+            {D.documenten.map((d,i)=>(
+              <div key={i} style={{ background:C.card, border:`1px solid ${C.bdr}`, borderRadius:8, padding:14, marginBottom:8, display:'flex', gap:12, alignItems:'center' }}>
+                <span style={{ fontSize:18 }}>📄</span>
+                <div style={{ flex:1 }}>
+                  <div style={{ fontSize:13, color:C.txt, fontWeight:500 }}>{d.naam}</div>
+                  <div style={{ fontSize:11, color:C.dim }}>{d.cat}</div>
+                </div>
+                <Bdg c={C.red} bg={C.redBg}>PDF</Bdg>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-    </div>
+
+      {/* Bottom nav */}
+      <div style={{ position:'absolute', bottom:24, left:0, right:0, display:'flex', justifyContent:'space-around', background:C.panel, borderTop:`1px solid ${C.bdr}`, padding:'10px 0 4px' }}>
+        {tabs.map(t=>(
+          <button key={t.id} onClick={()=>setScreen(t.id)} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:3, border:'none', background:'transparent', cursor:'pointer' }}>
+            <span style={{ fontSize:18 }}>{t.icon}</span>
+            <span style={{ fontSize:10, color: screen===t.id?C.acc:C.dim, fontFamily:C.F, fontWeight: screen===t.id?700:400 }}>{t.l}</span>
+          </button>
+        ))}
+      </div>
+    </MobileWrap>
   );
 }
 
-// ─── ROOT ─────────────────────────────────────────────────────────────────────
-export default function App() {
-  const [user,setUser]=useState(null);
-  const [onboardingDone,setOnboardingDone]=useState(false);
+// ─── MOBIEL: NIEUWE WERKNEMER ────────────────────────────────
+function MobNieuw({ onLogout }) {
+  const [step, setStep] = useState(0);
+  const stappen = [
+    { titel:'Welkom bij Argex! 👋', sub:'Onboarding nieuwe werknemer', content:'Je onboarding wordt begeleid door Marc Pieters. Volg de stappen hieronder om je eerste week correct te doorlopen.' },
+    { titel:'Bedrijfspresentatie', sub:'Stap 1 van 10', content:'Lees de bedrijfspresentatie en het organogram van Argex Kleigebouw Burcht. Kennistest wordt afgelegd.' },
+    { titel:'Veiligheidsregels', sub:'Stap 2 van 10', content:'Verplichte e-learning: "Veilig werken op site". Duur: 25 minuten. Certificaat wordt automatisch opgeslagen.' },
+    { titel:'Rondleiding site', sub:'Stap 3 van 10', content:'Fysieke rondleiding met je begeleider. Nooduitgangen, verzamelpunt, EHBO-post en gevaarlijke zones.' },
+    { titel:'PBM ontvangst', sub:'Stap 4 van 10', content:'Persoonlijke beschermingsmiddelen worden uitgedeeld. Teken ontvangstbewijs hieronder.' },
+    { titel:'Digitale handtekening', sub:'Stap 10 van 10', content:'Ik verklaar alle onboarding-stappen te hebben doorlopen en de veiligheidsregels te kennen en te aanvaarden.' },
+  ];
+  const voortgang = Math.round((step / (stappen.length - 1)) * 100);
+  const s = stappen[step];
+
   return (
-    <>
-      <style>{css}</style>
-      {!user
-        ? <Login onLogin={u=>{setUser(u);setOnboardingDone(u.onboardingDone);}}/>
-        : !onboardingDone
-        ? <Onboarding user={user} onComplete={()=>setOnboardingDone(true)}/>
-        : <MainApp user={user} onLogout={()=>{setUser(null);setOnboardingDone(false);}}/>
-      }
-    </>
+    <MobileWrap onLogout={onLogout}>
+      <div style={{ padding:'20px 20px 0' }}>
+        <div style={{ fontSize:11, color:C.grn, fontWeight:700, letterSpacing:'.06em', textTransform:'uppercase', marginBottom:4 }}>ONBOARDING</div>
+        <div style={{ fontSize:18, fontWeight:700, color:C.txt, marginBottom:4 }}>Sander Bols</div>
+        <div style={{ fontSize:12, color:C.dim, marginBottom:14 }}>Productiebediende — gestart 10/03/2025</div>
+        <div style={{ height:6, background:C.mut, borderRadius:3, marginBottom:4 }}>
+          <div style={{ width:`${voortgang}%`, height:'100%', background:C.grn, borderRadius:3, transition:'width .4s' }} />
+        </div>
+        <div style={{ fontSize:11, color:C.grn, fontFamily:C.M }}>{voortgang}% voltooid</div>
+      </div>
+
+      <div style={{ flex:1, padding:'20px 20px 80px', overflowY:'auto' }}>
+        <Card style={{ marginBottom:16, background:C.grnBg, border:`1px solid ${C.grn}44` }}>
+          <div style={{ fontSize:16, fontWeight:700, color:C.txt, marginBottom:4 }}>{s.titel}</div>
+          <div style={{ fontSize:12, color:C.grn, marginBottom:10 }}>{s.sub}</div>
+          <p style={{ fontSize:13, color:C.dim, lineHeight:1.6 }}>{s.content}</p>
+        </Card>
+
+        <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:20 }}>
+          {stappen.map((st,i) => (
+            <div key={i} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 14px', background:i<=step?C.grnBg:C.card, border:`1px solid ${i===step?C.grn:C.bdr}`, borderRadius:8 }}>
+              <div style={{ width:22, height:22, borderRadius:11, background:i<step?C.grn:i===step?C.acc:C.mut, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:11, color:'#000', fontWeight:700 }}>
+                {i<step?'✓':i+1}
+              </div>
+              <span style={{ fontSize:13, color:i<=step?C.txt:C.dim }}>{st.titel}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ position:'absolute', bottom:44, left:20, right:20, display:'flex', gap:10 }}>
+        {step > 0 && <Btn ghost onClick={()=>setStep(s=>s-1)}>← Vorige</Btn>}
+        {step < stappen.length-1
+          ? <Btn primary onClick={()=>setStep(s=>s+1)} style={{ flex:1 }}>Volgende stap →</Btn>
+          : <Btn primary onClick={()=>alert('🎉 Onboarding voltooid! Handtekening opgeslagen.')}>✍️ Handtekening zetten</Btn>
+        }
+      </div>
+    </MobileWrap>
   );
+}
+
+// ─── MOBIEL: EXTERNE / ONDERAANNEMER ─────────────────────────
+function MobExterne({ onLogout }) {
+  const [screen, setScreen] = useState('welkom');
+  const [signed, setSigned] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  const regels = [
+    'U betreedt een industrieel terrein — veiligheidsregels zijn te allen tijde van toepassing.',
+    'PBM (persoonlijke beschermingsmiddelen) zijn verplicht in aangeduide zones: veiligheidsschoenen, helm en veiligheidsbril.',
+    'Gebruik uitsluitend de toegewezen wegen en werkzones.',
+    'Rijsnelheid op het terrein: maximum 15 km/u.',
+    'Roken is uitsluitend toegestaan in de aangeduide rookzone.',
+    'Bij noodgevallen: bel 112 en verwittig de contactpersoon van Argex.',
+    'Verzamelpunt bij evacuatie: parking aan de hoofdingang.',
+    'Meld elk incident, bijna-incident of gevaarlijke situatie onmiddellijk.',
+    'Noodstopknoppen zijn NOOIT te blokkeren.',
+    'U heeft toestemming gelezen en begrepen. Door te tekenen aanvaardt u alle bovenstaande regels.',
+  ];
+
+  return (
+    <MobileWrap onLogout={onLogout}>
+      {screen === 'welkom' && (
+        <div style={{ padding:24, flex:1, display:'flex', flexDirection:'column' }}>
+          <div style={{ fontSize:32, marginBottom:16, textAlign:'center' }}>🏭</div>
+          <div style={{ fontSize:22, fontWeight:800, color:C.txt, textAlign:'center', marginBottom:8 }}>Welkom bij Argex</div>
+          <div style={{ fontSize:14, color:C.dim, textAlign:'center', marginBottom:24 }}>Kleigebouw Burcht — Zwijndrecht</div>
+          <Card style={{ marginBottom:16, background:C.accBg, border:`1px solid ${C.acc}44` }}>
+            <div style={{ fontSize:13, color:C.acc, fontWeight:700, marginBottom:8 }}>🚨 NOODINFORMATIE</div>
+            <div style={{ fontSize:13, color:C.txt, marginBottom:3 }}>Hulpdiensten: <strong style={{color:C.red}}>112</strong></div>
+            <div style={{ fontSize:13, color:C.txt, marginBottom:3 }}>Intern noodnummer: <span style={{fontFamily:C.M,color:C.acc}}>03/250.15.15</span></div>
+            <div style={{ fontSize:13, color:C.txt, marginBottom:3 }}>Meldkamer productie: <span style={{fontFamily:C.M,color:C.acc}}>0497/51.50.95</span></div>
+            <div style={{ fontSize:13, color:C.txt }}>Verzamelpunt: <strong>parking hoofdingang</strong></div>
+          </Card>
+          <Card style={{ marginBottom:24 }}>
+            <div style={{ fontSize:13, color:C.dim, marginBottom:4 }}>Jouw contactpersoon bij Argex</div>
+            <div style={{ fontSize:15, fontWeight:700, color:C.txt }}>Bert Verbraecken</div>
+            <div style={{ fontSize:13, color:C.dim }}>Preventieadviseur</div>
+          </Card>
+          <Btn primary onClick={()=>setScreen('regels')}>→ Veiligheidsregels lezen</Btn>
+        </div>
+      )}
+
+      {screen === 'regels' && (
+        <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden' }}>
+          <div style={{ padding:'20px 20px 12px', borderBottom:`1px solid ${C.bdr}` }}>
+            <div style={{ fontSize:16, fontWeight:700, color:C.txt }}>⚠️ Veiligheidsregels</div>
+            <div style={{ fontSize:12, color:C.dim }}>Scroll tot het einde voor handtekening</div>
+          </div>
+          <div onScroll={e=>{ if(e.target.scrollTop + e.target.clientHeight >= e.target.scrollHeight - 20) setScrolled(true); }}
+            style={{ flex:1, overflowY:'auto', padding:'16px 20px' }}>
+            {regels.map((r,i)=>(
+              <div key={i} style={{ display:'flex', gap:12, marginBottom:12 }}>
+                <div style={{ width:24, height:24, borderRadius:12, background:C.accBg, border:`1px solid ${C.acc}44`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, color:C.acc, fontWeight:700, flexShrink:0 }}>{i+1}</div>
+                <p style={{ fontSize:13, color:C.txt, lineHeight:1.6 }}>{r}</p>
+              </div>
+            ))}
+          </div>
+          <div style={{ padding:'14px 20px', borderTop:`1px solid ${C.bdr}` }}>
+            <Btn primary onClick={()=>{ if(scrolled) setScreen('handtekening'); else alert('Scroll eerst tot het einde om door te gaan.'); }}>
+              {scrolled ? '→ Naar handtekening' : '⬇ Scroll eerst volledig'}
+            </Btn>
+          </div>
+        </div>
+      )}
+
+      {screen === 'handtekening' && (
+        <div style={{ padding:24, flex:1, display:'flex', flexDirection:'column' }}>
+          <div style={{ fontSize:16, fontWeight:700, color:C.txt, marginBottom:4 }}>✍️ Handtekening</div>
+          <div style={{ fontSize:13, color:C.dim, marginBottom:20 }}>Ik bevestig de veiligheidsregels gelezen en begrepen te hebben.</div>
+          <div style={{ height:140, background:C.card, border:`2px dashed ${signed?C.grn:C.bdrL}`, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', marginBottom:16, cursor:'pointer' }} onClick={()=>setSigned(true)}>
+            {signed ? <div style={{ fontSize:28, color:C.grn }}>✅ Getekend</div> : <div style={{ fontSize:14, color:C.dim }}>Tik hier om te tekenen</div>}
+          </div>
+          {['Naam','Bedrijf','Reden bezoek'].map(lbl=>(
+            <div key={lbl} style={{ marginBottom:12 }}>
+              <div style={{ fontSize:11, color:C.dim, fontWeight:700, marginBottom:4 }}>{lbl.toUpperCase()}</div>
+              <input style={{ width:'100%', padding:'10px 14px', background:C.card, border:`1px solid ${C.bdr}`, borderRadius:7, color:C.txt, fontSize:13, fontFamily:C.F, outline:'none' }} placeholder={lbl} />
+            </div>
+          ))}
+          <Btn primary onClick={()=>{ if(signed) setScreen('dashboard'); else alert('Teken eerst het document.'); }}>✓ Inchecken</Btn>
+        </div>
+      )}
+
+      {screen === 'dashboard' && (
+        <div style={{ padding:24, flex:1 }}>
+          <div style={{ textAlign:'center', marginBottom:24 }}>
+            <div style={{ fontSize:40 }}>✅</div>
+            <div style={{ fontSize:18, fontWeight:700, color:C.grn, marginTop:8 }}>Ingecheckt!</div>
+            <div style={{ fontSize:13, color:C.dim, marginTop:4, fontFamily:C.M }}>09:47 — 22/03/2025</div>
+          </div>
+          <Card style={{ marginBottom:14, background:C.grnBg, border:`1px solid ${C.grn}44` }}>
+            <div style={{ fontSize:12, color:C.grn, fontWeight:700, marginBottom:6 }}>JOUW TOEGANG VANDAAG</div>
+            <div style={{ fontSize:13, color:C.txt }}>Zone: Draaitrommel — Productiehal</div>
+            <div style={{ fontSize:13, color:C.txt }}>Contact: Bert Verbraecken</div>
+          </Card>
+          <Card style={{ background:C.accBg, border:`1px solid ${C.acc}44` }}>
+            <div style={{ fontSize:13, fontWeight:700, color:C.acc, marginBottom:6 }}>🚨 Noodprocedure</div>
+            <div style={{ fontSize:13, color:C.txt, lineHeight:1.6 }}>Bij alarm: verlaat onmiddellijk via dichtstbijzijnde nooduitgang → verzamel op hoofdparking → wacht op instructies.</div>
+          </Card>
+        </div>
+      )}
+    </MobileWrap>
+  );
+}
+
+// ─── MOBILE ROUTER ───────────────────────────────────────────
+function Mobile({ role, onLogout }) {
+  if (role === 'werk')  return <MobWerknemer  onLogout={onLogout} />;
+  if (role === 'nieuw') return <MobNieuw      onLogout={onLogout} />;
+  if (role === 'ext')   return <MobExterne    onLogout={onLogout} />;
+  return null;
+}
+
+// ─── APP ROOT ────────────────────────────────────────────────
+export default function App() {
+  const [role, setRole] = useState(null);
+  if (!role) return <Login onLogin={setRole} />;
+  const r = ROLES.find(x => x.id === role);
+  if (r?.type === 'mobile') return <Mobile role={role} onLogout={() => setRole(null)} />;
+  return <Desktop role={role} onLogout={() => setRole(null)} />;
 }
